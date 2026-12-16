@@ -1,23 +1,29 @@
 plugins {
-    id 'com.android.application'
+    id 'com.android.application' version '8.1.4'
 }
 
 android {
     namespace 'com.grenzlinie.defender'
-    compileSdkVersion 34
-    
+    compileSdk 34
+
     defaultConfig {
         applicationId 'com.grenzlinie.defender'
-        minSdkVersion 21
-        targetSdkVersion 34
+        minSdk 21
+        targetSdk 34
         versionCode 1
         versionName '1.0'
     }
-    
+
     buildTypes {
         release {
             minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
     }
 }
 

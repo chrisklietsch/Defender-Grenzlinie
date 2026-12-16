@@ -1,0 +1,2 @@
+-keep class com.grenzlinie.defender.** { *; }
+-keepclassmembers class com.grenzlinie.defender.** { *; }
