@@ -1,0 +1,31 @@
+{
+  "name": "defender-grenzlinie",
+  "version": "1.0.0",
+  "description": "Ein klassisches Arcade-Spiel im modernen Gewand",
+  "main": "index-enhanced.html",
+  "scripts": {
+    "build": "cordova build android --release",
+    "build-dev": "cordova build android",
+    "run": "cordova run android",
+    "clean": "cordova clean",
+    "prepare": "cordova prepare"
+  },
+  "keywords": [
+    "game",
+    "arcade",
+    "defender",
+    "android",
+    "cordova"
+  ],
+  "author": "Defender Team",
+  "license": "MIT",
+  "dependencies": {
+    "cordova-android": "^12.0.0",
+    "cordova-plugin-statusbar": "^3.0.0",
+    "cordova-plugin-screen-orientation": "^3.0.2",
+    "cordova-plugin-fullscreen": "^1.2.0"
+  },
+  "devDependencies": {
+    "cordova": "^12.0.0"
+  }
+}
