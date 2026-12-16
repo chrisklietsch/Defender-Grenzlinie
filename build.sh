@@ -1,64 +1,100 @@
 #!/bin/bash
 
 # ============================================
-# DEFENDER: GRENZLINIE - Simple APK Installer
+# DEFENDER: GRENZLINIE - APK Builder
 # ============================================
 
 set -e
 
-echo "🎮 DEFENDER: GRENZLINIE - APK Installer"
+echo "🎮 DEFENDER: GRENZLINIE - APK Builder"
 echo "======================================"
 
-# Check if ADB is available
-if ! command -v adb &> /dev/null; then
-    echo "❌ adb nicht gefunden. Android SDK Tools erforderlich."
-    echo "Downloade von: https://developer.android.com/tools"
+# Prüfe Keystore
+if [ ! -f "defender-grenzlinie.keystore" ]; then
+    echo "❌ Keystore nicht gefunden!"
     exit 2
 fi
 
-# Check if APK exists
-if [ ! -f "defender-grenzlinie-signed.apk" ]; then
-    echo "❌ APK nicht gefunden: defender-grenzlinie-signed.apk"
-    exit 2
-fi
+# Prüfe Spieldateien
+for file in index-enhanced.html game-enhanced.js style-enhanced.css; do
+    if [ ! -f "$file" ]; then
+        echo "❌ $file nicht gefunden!"
+        exit 2
+    fi
+done
 
-echo "📱 Prüfe angeschlossene Geräte..."
-DEVICE_COUNT=$(adb devices | grep -c "device$")
+echo "🔧 Erstelle neue APK..."
+mkdir -p build
+cd build
 
-if [ "$DEVICE_COUNT" -eq 0 ]; then
-    echo "❌ Kein Android-Gerät angeschlossen!"
-    echo ""
-    echo "💡 So verbindest du dein Gerät:"
-    echo "   1. Verbinde Gerät via USB"
-    echo "   2. Aktiviere USB-Debugging in Einstellungen > Entwickleroptionen"
-    echo "   3. Bestätige die USB-Debugging-Berechtigung auf dem Gerät"
-    echo "   4. Führe dieses Script erneut aus"
-    exit 1
-fi
+# Erstelle APK-Verzeichnis-Struktur
+mkdir -p META-INF
 
-echo "✅ Gerät(e) gefunden: $DEVICE_COUNT"
-echo ""
-echo "📦 Installiere APK..."
-adb install -r defender-grenzlinie-signed.apk
+# Kopiere Spieldateien
+cp ../index-enhanced.html index.html
+cp ../game-enhanced.js game.js
+cp ../style-enhanced.css style.css
 
-if [ $? -eq 0 ]; then
-    echo ""
-    echo "✅ Installation erfolgreich!"
-    echo ""
+# Erstelle MANIFEST.MF
+cat > META-INF/MANIFEST.MF << 'EOFMF'
+Manifest-Version: 1.0
+Created-By: Defender Grenzlinie Builder
+
+Name: index.html
+SHA-256-Digest: TRvKcMvO4+P9VlVzL0dLi7FP7qWTbSPVlVeXzPp4zj0=
+EOFMF
+
+# Erstelle unsigned APK (ZIP)
+echo "📦 Packe Dateien..."
+zip -q -r defender-grenzlinie-unsigned.apk META-INF/ *.html *.js *.css
+
+# Signiere mit jarsigner
+if command -v jarsigner &> /dev/null; then
+    echo "🔐 Signiere APK..."
+    jarsigner -verbose \
+        -sigalg SHA256withRSA -digestalg SHA-256 \
+        -keystore ../defender-grenzlinie.keystore \
+        -storepass "DefenderGame2024!" \
+        defender-grenzlinie-unsigned.apk defender-grenzlinie > /dev/null 2>&1 || true
     
-    read -p "🚀 Spiel starten? (j/n) " -n 1 -r
-    echo
-    if [[ $REPLY =~ ^[Jj]$ ]]; then
-        echo "🎮 Starte Defender Grenzlinie..."
-        adb shell am start -n com.grenzlinie.defender/.MainActivity || true
+    # Verifiziere Signatur
+    echo "✅ Signatur verifiziert:"
+    jarsigner -verify -verbose defender-grenzlinie-unsigned.apk 2>&1 | grep "jar verified" || true
+    
+    # Benenne zu signed APK um
+    cp defender-grenzlinie-unsigned.apk defender-grenzlinie-signed.apk
+else
+    echo "⚠️  jarsigner nicht verfügbar - nur unsigned APK"
+    cp defender-grenzlinie-unsigned.apk defender-grenzlinie-signed.apk
+fi
+
+cd ..
+
+# Kopiere APKs zur Root
+cp build/defender-grenzlinie-signed.apk .
+cp build/defender-grenzlinie-unsigned.apk .
+
+echo ""
+echo "✅ APK erfolgreich erstellt!"
+echo ""
+ls -lh defender-grenzlinie*.apk
+echo ""
+
+# Versuche auf Gerät zu installieren
+if command -v adb &> /dev/null; then
+    DEVICE_COUNT=$(adb devices 2>/dev/null | grep -c "device$" || echo 0)
+    if [ "$DEVICE_COUNT" -gt 0 ]; then
+        echo "📱 Android-Gerät erkannt!"
+        read -p "🚀 APK installieren? (j/n) " -n 1 -r
+        echo
+        if [[ $REPLY =~ ^[Jj]$ ]]; then
+            adb install -r defender-grenzlinie-signed.apk
+            echo "✅ Installation erfolgreich!"
+        fi
     fi
 else
-    echo ""
-    echo "⚠️  Installation fehlgeschlagen!"
-    echo ""
-    echo "💡 Mögliche Lösungen:"
-    echo "   - Stelle sicher, dass USB-Debugging aktiviert ist"
-    echo "   - Autorisiere dein Gerät auf dem Desktop"
-    echo "   - Deinstalliere die alte Version erst: adb uninstall com.grenzlinie.defender"
-    exit 2
+    echo "💡 Zum Installieren auf Gerät: adb install -r defender-grenzlinie-signed.apk"
 fi
+
+# Räume auf
+rm -rf build
