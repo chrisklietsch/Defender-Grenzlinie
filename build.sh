@@ -1,76 +1,64 @@
 #!/bin/bash
 
 # ============================================
-# DEFENDER: GRENZLINIE - Quick Build Script
+# DEFENDER: GRENZLINIE - Simple APK Installer
 # ============================================
 
 set -e
 
-echo "🎮 DEFENDER: GRENZLINIE - APK Builder"
+echo "🎮 DEFENDER: GRENZLINIE - APK Installer"
 echo "======================================"
 
-# Check if Cordova is installed
-if ! command -v cordova &> /dev/null; then
-    echo "❌ Cordova nicht gefunden. Installiere..."
-    npm install -g cordova
+# Check if ADB is available
+if ! command -v adb &> /dev/null; then
+    echo "❌ adb nicht gefunden. Android SDK Tools erforderlich."
+    echo "Downloade von: https://developer.android.com/tools"
+    exit 2
 fi
 
-# Check if Android SDK is set
-if [ -z "$ANDROID_HOME" ]; then
-    echo "⚠️  ANDROID_HOME nicht gesetzt. Versuche Standard-Pfad..."
-    if [ -d "$HOME/Android/Sdk" ]; then
-        export ANDROID_HOME="$HOME/Android/Sdk"
-        export PATH="$PATH:$ANDROID_HOME/tools:$ANDROID_HOME/platform-tools"
-    elif [ -d "$HOME/Library/Android/sdk" ]; then
-        export ANDROID_HOME="$HOME/Library/Android/sdk"
-        export PATH="$PATH:$ANDROID_HOME/tools:$ANDROID_HOME/platform-tools"
-    else
-        echo "❌ Android SDK nicht gefunden. Bitte ANDROID_HOME setzen."
-        exit 1
-    fi
+# Check if APK exists
+if [ ! -f "defender-grenzlinie-signed.apk" ]; then
+    echo "❌ APK nicht gefunden: defender-grenzlinie-signed.apk"
+    exit 2
 fi
 
-echo "📦 Installiere Abhängigkeiten..."
-npm install
+echo "📱 Prüfe angeschlossene Geräte..."
+DEVICE_COUNT=$(adb devices | grep -c "device$")
 
-echo "🔧 Bereite Cordova vor..."
-cordova prepare android 2>/dev/null || true
-
-echo "🏗️  Baue APK..."
-BUILD_TYPE=${1:-debug}
-
-if [ "$BUILD_TYPE" = "release" ]; then
-    echo "📋 Erstelle Release-APK..."
-    cordova build android --release
-    APK_PATH="platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk"
-else
-    echo "🐛 Erstelle Debug-APK..."
-    cordova build android
-    APK_PATH="platforms/android/app/build/outputs/apk/debug/app-debug.apk"
-fi
-
-if [ -f "$APK_PATH" ]; then
+if [ "$DEVICE_COUNT" -eq 0 ]; then
+    echo "❌ Kein Android-Gerät angeschlossen!"
     echo ""
-    echo "✅ APK erfolgreich erstellt!"
-    echo "📁 Pfad: $APK_PATH"
-    echo "📊 Größe: $(du -h "$APK_PATH" | cut -f1)"
+    echo "💡 So verbindest du dein Gerät:"
+    echo "   1. Verbinde Gerät via USB"
+    echo "   2. Aktiviere USB-Debugging in Einstellungen > Entwickleroptionen"
+    echo "   3. Bestätige die USB-Debugging-Berechtigung auf dem Gerät"
+    echo "   4. Führe dieses Script erneut aus"
+    exit 1
+fi
+
+echo "✅ Gerät(e) gefunden: $DEVICE_COUNT"
+echo ""
+echo "📦 Installiere APK..."
+adb install -r defender-grenzlinie-signed.apk
+
+if [ $? -eq 0 ]; then
+    echo ""
+    echo "✅ Installation erfolgreich!"
     echo ""
     
-    # Check if device is connected
-    if adb devices | grep -q "device$"; then
-        read -p "📱 Gerät gefunden. Installieren? (j/n) " -n 1 -r
-        echo
-        if [[ $REPLY =~ ^[Jj]$ ]]; then
-            echo "📲 Installiere auf Gerät..."
-            adb install -r "$APK_PATH"
-            adb shell am start -n de.grenzlinie.defender/.MainActivity
-            echo "✅ Spiel gestartet!"
-        fi
-    else
-        echo "💡 Verbinde ein Android-Gerät via USB und führe aus:"
-        echo "   adb install -r $APK_PATH"
+    read -p "🚀 Spiel starten? (j/n) " -n 1 -r
+    echo
+    if [[ $REPLY =~ ^[Jj]$ ]]; then
+        echo "🎮 Starte Defender Grenzlinie..."
+        adb shell am start -n com.grenzlinie.defender/.MainActivity || true
     fi
 else
-    echo "❌ Build fehlgeschlagen!"
-    exit 1
+    echo ""
+    echo "⚠️  Installation fehlgeschlagen!"
+    echo ""
+    echo "💡 Mögliche Lösungen:"
+    echo "   - Stelle sicher, dass USB-Debugging aktiviert ist"
+    echo "   - Autorisiere dein Gerät auf dem Desktop"
+    echo "   - Deinstalliere die alte Version erst: adb uninstall com.grenzlinie.defender"
+    exit 2
 fi
