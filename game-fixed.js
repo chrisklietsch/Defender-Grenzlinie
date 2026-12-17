@@ -45,8 +45,23 @@ function initDOM() {
     startGame: document.getElementById('startGameButton'),
     backFromControls: document.getElementById('backFromControlsButton'),
     pause: document.getElementById('pauseButton'),
+    fullscreen: document.getElementById('fullscreenButton'),
     settings: document.getElementById('settingsButton'),
-    quit: document.getElementById('quitButton')
+    quit: document.getElementById('quitButton'),
+    resume: document.getElementById('resumeButton'),
+    pauseSettings: document.getElementById('pauseSettingsButton'),
+    pauseQuit: document.getElementById('pauseQuitButton')
+  };
+
+  screens = {
+    intro: document.getElementById('introScreen'),
+    settings: document.getElementById('settingsScreen'),
+    briefing: document.getElementById('briefingScreen'),
+    controls: document.getElementById('controlsScreen'),
+    gameContainer: document.getElementById('gameContainer'),
+    gameHeader: document.getElementById('gameHeader'),
+    gameControls: document.getElementById('gameControls'),
+    pause: document.getElementById('pauseScreen')
   };
 
   statusDisplay = {
@@ -210,8 +225,17 @@ function setupEventListeners() {
 
   // Game
   if (buttons.pause) buttons.pause.addEventListener('click', togglePause);
+  if (buttons.fullscreen) buttons.fullscreen.addEventListener('click', toggleFullscreen);
   if (buttons.settings) buttons.settings.addEventListener('click', pauseAndSettings);
   if (buttons.quit) buttons.quit.addEventListener('click', quitGame);
+
+  // Pause Screen
+  if (buttons.resume) buttons.resume.addEventListener('click', resumeGame);
+  if (buttons.pauseSettings) buttons.pauseSettings.addEventListener('click', () => {
+    gameState.isPaused = false;
+    showScreen('settings');
+  });
+  if (buttons.pauseQuit) buttons.pauseQuit.addEventListener('click', quitGame);
 
   // Keyboard
   document.addEventListener('keydown', (e) => {
@@ -301,6 +325,7 @@ function startGame() {
   gameState.projectiles = [];
   player.x = canvas.width / 2;
   player.y = canvas.height - 60;
+  spawnTimer = 0; // Wichtig: spawnTimer zum Start auf 0 setzen damit Feinde sofort spawnen!
   showScreen('gameContainer');
   
   // Zeige Mobile Controls wenn nötig
@@ -315,14 +340,39 @@ function startGame() {
 function togglePause() {
   if (gameState.isRunning) {
     gameState.isPaused = !gameState.isPaused;
+    if (gameState.isPaused) {
+      showPauseScreen();
+    } else {
+      screens.pause.style.display = 'none';
+    }
     if (buttons.pause) buttons.pause.textContent = gameState.isPaused ? '⏯️ FORTSETZEN' : '⏸️ PAUSE';
   }
 }
 
-function pauseAndSettings() {
-  gameState.isPaused = true;
-  alert('Einstellungen (im Spiel) - noch nicht implementiert');
+function showPauseScreen() {
+  if (!screens.pause) return;
+  screens.pause.style.display = 'flex';
+  
+  // Update Pause Screen Stats
+  const pauseScore = document.getElementById('pauseScore');
+  const pauseLives = document.getElementById('pauseLives');
+  const pauseBombs = document.getElementById('pauseBombs');
+  
+  if (pauseScore) pauseScore.textContent = gameState.score;
+  if (pauseLives) pauseLives.textContent = gameState.lives;
+  if (pauseBombs) pauseBombs.textContent = gameState.bombs;
+}
+
+function resumeGame() {
   gameState.isPaused = false;
+  if (screens.pause) screens.pause.style.display = 'none';
+  if (buttons.pause) buttons.pause.textContent = '⏸️ PAUSE';
+}
+
+function pauseAndSettings() {
+  if (gameState.isRunning && !gameState.isPaused) {
+    togglePause();
+  }
 }
 
 function quitGame() {

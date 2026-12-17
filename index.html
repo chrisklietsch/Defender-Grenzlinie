@@ -411,6 +411,10 @@
           <span class="btn-icon">⏸️</span>
           <span class="btn-text">PAUSE</span>
         </button>
+        <button id="fullscreenButton" class="btn btn-green">
+          <span class="btn-icon">🖥️</span>
+          <span class="btn-text">VOLLBILD</span>
+        </button>
         <button id="settingsButton" class="btn btn-yellow">
           <span class="btn-icon">⚙️</span>
           <span class="btn-text">EINSTELLUNGEN</span>
@@ -419,6 +423,40 @@
           <span class="btn-icon">❌</span>
           <span class="btn-text">BEENDEN</span>
         </button>
+      </div>
+    </div>
+
+    <!-- PAUSE SCREEN -->
+    <div id="pauseScreen" class="pause-screen" style="display: none;">
+      <div class="pause-content">
+        <h1>⏸️ SPIEL PAUSIERT ⏸️</h1>
+        
+        <div class="pause-stats">
+          <div class="stat-item">
+            <span class="stat-label">PUNKTE:</span>
+            <span class="stat-value" id="pauseScore">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">LEBEN:</span>
+            <span class="stat-value" id="pauseLives">3</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">BOMBEN:</span>
+            <span class="stat-value" id="pauseBombs">3</span>
+          </div>
+        </div>
+
+        <div class="pause-buttons">
+          <button id="resumeButton" class="btn btn-green" style="margin: 10px;">
+            ▶️ WEITERSPIELEN
+          </button>
+          <button id="pauseSettingsButton" class="btn btn-yellow" style="margin: 10px;">
+            ⚙️ SCHWIERIGKEIT ÄNDERN
+          </button>
+          <button id="pauseQuitButton" class="btn btn-quit" style="margin: 10px;">
+            ❌ ZUM HAUPTMENÜ
+          </button>
+        </div>
       </div>
     </div>
   </div>
