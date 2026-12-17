@@ -430,10 +430,10 @@ function spawnEnemy() {
                                         gameState.difficulty === DIFFICULTY_LEVELS.hard ? 0.3 : 0.2);
   
   const enemy = {
-    x: Math.random() > 0.5 ? -40 : canvas.width + 40,
+    x: Math.random() > 0.5 ? -60 : canvas.width + 60,
     y: Math.random() * (canvas.height - 150) + 50,
-    width: spawnBoomer ? 50 : 30,
-    height: spawnBoomer ? 35 : 25,
+    width: spawnBoomer ? 100 : 60,
+    height: spawnBoomer ? 70 : 50,
     speed: spawnBoomer ? gameState.difficulty.speed * 0.7 : gameState.difficulty.speed,
     health: spawnBoomer ? 2 : 1,
     isAlly: Math.random() > 0.6,
