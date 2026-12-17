@@ -446,23 +446,10 @@ function spawnEnemy() {
 }
 
 function updatePlayerMovement() {
-  if (input.keys['ArrowUp'] || input.keys['w']) player.y -= player.speed;
-  if (input.keys['ArrowDown'] || input.keys['s']) player.y += player.speed;
-  if (input.keys['ArrowLeft'] || input.keys['a']) player.x -= player.speed;
-  if (input.keys['ArrowRight'] || input.keys['d']) player.x += player.speed;
-
-  if (input.isTouching) {
-    const dx = input.touchX - player.x;
-    const dy = input.touchY - player.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist > 10) {
-      player.x += (dx / dist) * player.speed * 0.8;
-      player.y += (dy / dist) * player.speed * 0.8;
-    }
-  }
-
-  player.x = Math.max(player.width / 2, Math.min(canvas.width - player.width / 2, player.x));
-  player.y = Math.max(player.height / 2, Math.min(canvas.height - player.height / 2, player.y));
+  // Die Flugabwehr-Batterie ist statisch - keine Bewegung!
+  // Position bleibt zentriert am unteren Bildschirmrand
+  player.x = canvas.width / 2;
+  player.y = canvas.height - 60;
 }
 
 function playerShoot() {
@@ -591,36 +578,66 @@ function drawBackground() {
 }
 
 function drawPlayer() {
+  // Statische Flugabwehr-Batterie am unteren Rand
   ctx.save();
   ctx.translate(player.x, player.y);
   
-  // Wenn Spieler-Bild geladen, verwende das
-  if (gameImages.player) {
-    ctx.drawImage(gameImages.player, -20, -25, 40, 50);
-  } else {
-    // Canvas-Fallback: Drohnen-Form
-    ctx.fillStyle = '#ff4444';
-    
-    // Hauptkörper
-    ctx.beginPath();
-    ctx.moveTo(0, -20);
-    ctx.lineTo(-12, 15);
-    ctx.lineTo(-5, 10);
-    ctx.lineTo(5, 10);
-    ctx.lineTo(12, 15);
-    ctx.closePath();
-    ctx.fill();
-    
-    // Flügel
-    ctx.fillStyle = '#ff6666';
-    ctx.fillRect(-18, -5, 36, 8);
-    
-    // Cockpit
-    ctx.fillStyle = '#ffff00';
-    ctx.beginPath();
-    ctx.arc(0, -18, 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Batterie-Plattform (grauer Sockel)
+  ctx.fillStyle = '#444444';
+  ctx.fillRect(-35, -8, 70, 15);
+  
+  // Radar-Schüssel (rotierend)
+  ctx.save();
+  ctx.rotate((Date.now() / 50) % (Math.PI * 2));
+  ctx.strokeStyle = '#00ff00';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 15, 0, Math.PI * 2);
+  ctx.stroke();
+  
+  // Radarstrahl
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(15, 0);
+  ctx.stroke();
+  ctx.restore();
+  
+  // Raketenhalter (zwei Raketen)
+  ctx.fillStyle = '#ff0000';
+  // Linke Rakete
+  ctx.fillRect(-18, -20, 8, 25);
+  ctx.fillStyle = '#ffff00';
+  ctx.beginPath();
+  ctx.moveTo(-14, -20);
+  ctx.lineTo(-18, -28);
+  ctx.lineTo(-10, -28);
+  ctx.closePath();
+  ctx.fill();
+  
+  // Rechte Rakete
+  ctx.fillStyle = '#ff0000';
+  ctx.fillRect(10, -20, 8, 25);
+  ctx.fillStyle = '#ffff00';
+  ctx.beginPath();
+  ctx.moveTo(14, -20);
+  ctx.lineTo(10, -28);
+  ctx.lineTo(18, -28);
+  ctx.closePath();
+  ctx.fill();
+  
+  // Zielcomputer (mit Pulsing-Effekt)
+  const pulse = Math.sin(Date.now() / 300) * 0.3 + 0.7;
+  ctx.fillStyle = `rgba(0, 255, 0, ${pulse})`;
+  ctx.beginPath();
+  ctx.arc(0, 0, 8, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Zielcomputer-Text
+  ctx.fillStyle = '#00ff00';
+  ctx.font = 'bold 8px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('▲', 0, 0);
   
   ctx.restore();
 }
