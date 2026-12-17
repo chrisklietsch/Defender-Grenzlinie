@@ -115,7 +115,9 @@ const player = {
   height: 50,
   speed: 6,
   fireRate: 150,
-  lastShot: 0
+  lastShot: 0,
+  health: 100,
+  maxHealth: 100
 };
 
 input = {
@@ -474,16 +476,17 @@ function spawnEnemy() {
                                         difficultLevel === 'SCHWER' ? 0.3 : 0.2);
   
   const enemy = {
-    x: Math.random() > 0.5 ? -60 : canvas.width + 60,
-    y: Math.random() * (canvas.height - 150) + 50,
+    x: Math.random() * (canvas.width - 100) + 50,
+    y: -100,
     width: spawnBoomer ? 100 : 60,
     height: spawnBoomer ? 70 : 50,
     speed: spawnBoomer ? gameState.difficulty.speed * 0.7 : gameState.difficulty.speed,
     health: spawnBoomer ? 2 : 1,
-    isAlly: Math.random() > 0.6,
+    isAlly: false,
     type: spawnBoomer ? 'bomber' : 'drone',
-    shootRate: spawnBoomer ? 2000 : 1500,
-    lastShoot: Date.now()
+    shootRate: spawnBoomer ? 1000 : 1500,
+    lastShoot: Date.now(),
+    shootTimer: 0
   };
   
   gameState.enemies.push(enemy);
@@ -530,25 +533,42 @@ function playerShoot() {
 
 function updateEnemies() {
   gameState.enemies.forEach((enemy, idx) => {
-    if (enemy.isAlly) {
-      enemy.x += enemy.speed;
-    } else {
-      enemy.x -= enemy.speed;
+    // Gegner fallen von oben nach unten
+    enemy.y += enemy.speed;
+    
+    // Gegner schießt auf die Batterie
+    enemy.shootTimer--;
+    if (enemy.shootTimer <= 0) {
+      const dirX = player.x - enemy.x;
+      const dirY = player.y - enemy.y;
+      const distance = Math.sqrt(dirX * dirX + dirY * dirY);
+      
+      if (distance > 0) {
+        gameState.projectiles.push({
+          x: enemy.x + enemy.width / 2,
+          y: enemy.y + enemy.height / 2,
+          vx: (dirX / distance) * 5,
+          vy: (dirY / distance) * 5,
+          fromPlayer: false,
+          width: 10,
+          height: 10
+        });
+      }
+      enemy.shootTimer = enemy.shootRate;
     }
 
-    if (enemy.x < -50 || enemy.x > canvas.width + 50) {
+    // Gegner verlässt Canvas
+    if (enemy.y > canvas.height + 50) {
       gameState.enemies.splice(idx, 1);
       return;
     }
 
+    // Gegner kollidiert mit Batterie
     if (checkCollision(enemy, player)) {
-      gameState.lives--;
+      player.health -= 10;
       gameState.enemies.splice(idx, 1);
       
-      // Im Demo-Modus: Lives zurücksetzen, nicht spielen beenden
-      if (gameState.difficulty.isDemo && gameState.lives <= 0) {
-        gameState.lives = 999; // Zurücksetzen
-      } else if (gameState.lives <= 0) {
+      if (player.health <= 0) {
         gameOver();
       }
     }
@@ -565,25 +585,52 @@ function updateProjectiles() {
       return;
     }
 
-    gameState.enemies.forEach((enemy, eIdx) => {
-      // Hitbox-Radius um Gegner herum (40 pixels = "1cm" erweiterte Hitzone)
-      const hitRadius = 40;
-      const enemyCenterX = enemy.x + enemy.width / 2;
-      const enemyCenterY = enemy.y + enemy.height / 2;
+    // Spieler-Projektile (Raketen) treffen Gegner
+    if (proj.fromPlayer) {
+      gameState.enemies.forEach((enemy, eIdx) => {
+        // Hitbox-Radius um Gegner herum (40 pixels = "1cm" erweiterte Hitzone)
+        const hitRadius = 40;
+        const enemyCenterX = enemy.x + enemy.width / 2;
+        const enemyCenterY = enemy.y + enemy.height / 2;
+        const projCenterX = proj.x + (proj.width || 5) / 2;
+        const projCenterY = proj.y + (proj.height || 5) / 2;
+        
+        const distance = Math.sqrt(
+          Math.pow(projCenterX - enemyCenterX, 2) + 
+          Math.pow(projCenterY - enemyCenterY, 2)
+        );
+        
+        if (distance < hitRadius) {
+          gameState.projectiles.splice(idx, 1);
+          enemy.health--;
+          if (enemy.health <= 0) {
+            gameState.enemies.splice(eIdx, 1);
+            gameState.score += 100;
+          }
+        }
+      });
+    } else {
+      // Gegner-Projektile (Feuer) treffen Batterie
+      const hitRadius = 30;
+      const playerCenterX = player.x + player.width / 2;
+      const playerCenterY = player.y + player.height / 2;
       const projCenterX = proj.x + (proj.width || 5) / 2;
       const projCenterY = proj.y + (proj.height || 5) / 2;
       
       const distance = Math.sqrt(
-        Math.pow(projCenterX - enemyCenterX, 2) + 
-        Math.pow(projCenterY - enemyCenterY, 2)
+        Math.pow(projCenterX - playerCenterX, 2) + 
+        Math.pow(projCenterY - playerCenterY, 2)
       );
       
       if (distance < hitRadius) {
         gameState.projectiles.splice(idx, 1);
-        gameState.enemies.splice(eIdx, 1);
-        gameState.score += enemy.isAlly ? 10 : 100;
+        player.health -= 5;
+        
+        if (player.health <= 0) {
+          gameOver();
+        }
       }
-    });
+    }
   });
 }
 
@@ -706,6 +753,27 @@ function drawPlayer() {
   ctx.fillText('▲', 0, 0);
   
   ctx.restore();
+  
+  // Health-Bar über der Batterie
+  const healthBarWidth = 50;
+  const healthBarHeight = 8;
+  const healthPercent = player.health / player.maxHealth;
+  
+  ctx.fillStyle = '#333';
+  ctx.fillRect(player.x - healthBarWidth / 2, player.y - 60, healthBarWidth, healthBarHeight);
+  
+  ctx.fillStyle = healthPercent > 0.5 ? '#00ff00' : healthPercent > 0.25 ? '#ffff00' : '#ff0000';
+  ctx.fillRect(player.x - healthBarWidth / 2, player.y - 60, healthBarWidth * healthPercent, healthBarHeight);
+  
+  ctx.strokeStyle = '#0f0';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(player.x - healthBarWidth / 2, player.y - 60, healthBarWidth, healthBarHeight);
+  
+  // Health-Text
+  ctx.fillStyle = '#0f0';
+  ctx.font = 'bold 10px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${Math.floor(player.health)}/${player.maxHealth}`, player.x, player.y - 48);
 }
 
 function drawEnemy(enemy) {
