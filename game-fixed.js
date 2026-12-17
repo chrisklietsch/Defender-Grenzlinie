@@ -96,6 +96,7 @@ let gameState = {
   particlesEnabled: true,
   radarEnabled: true,
   gridEnabled: true,
+  mobileControlsEnabled: true,
   isRunning: false,
   isPaused: false,
   score: 0,
@@ -315,13 +316,34 @@ function setupEventListeners() {
     'sofunkToggle': 'sofunkEnabled',
     'particlesToggle': 'particlesEnabled',
     'radarToggle': 'radarEnabled',
-    'gridToggle': 'gridEnabled'
+    'gridToggle': 'gridEnabled',
+    'mobileControlsToggle': 'mobileControlsEnabled'
   };
 
   Object.entries(checks).forEach(([id, key]) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('change', (e) => { gameState[key] = e.target.checked; });
+    if (el) {
+      el.addEventListener('change', (e) => { 
+        gameState[key] = e.target.checked;
+        // Mobile Controls Toggle speziell handhaben
+        if (id === 'mobileControlsToggle') {
+          toggleMobileControls(e.target.checked);
+        }
+      });
+    }
   });
+}
+
+function toggleMobileControls(enabled) {
+  if (enabled) {
+    if (window.showMobileControls) {
+      window.showMobileControls();
+    }
+  } else {
+    if (window.hideMobileControls) {
+      window.hideMobileControls();
+    }
+  }
 }
 
 function captureSettings() {
