@@ -262,7 +262,12 @@ function initializeInput() {
     keys[e.key.toLowerCase()] = true;
     if (e.key === ' ') { e.preventDefault(); handleFire(); }
     if (e.key === 'p' || e.key === 'P') togglePause();
-    if (e.key === 'Escape') showMenu();
+    if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    if (e.key === 'Escape') {
+      // Im Vollbild verlässt ESC zuerst nur den Vollbildmodus
+      if (gameState.running && gameState.fullscreen) toggleFullscreen();
+      else showMenu();
+    }
   });
 
   document.addEventListener('keyup', e => {
@@ -330,6 +335,34 @@ function initializeInput() {
     });
   }
 
+  const leftBtn = document.getElementById('leftBtn');
+  if (leftBtn) {
+    leftBtn.addEventListener('touchstart', e => {
+      e.preventDefault();
+      keys['arrowleft'] = true;
+      keys['a'] = true;
+    });
+    leftBtn.addEventListener('touchend', e => {
+      e.preventDefault();
+      keys['arrowleft'] = false;
+      keys['a'] = false;
+    });
+  }
+
+  const rightBtn = document.getElementById('rightBtn');
+  if (rightBtn) {
+    rightBtn.addEventListener('touchstart', e => {
+      e.preventDefault();
+      keys['arrowright'] = true;
+      keys['d'] = true;
+    });
+    rightBtn.addEventListener('touchend', e => {
+      e.preventDefault();
+      keys['arrowright'] = false;
+      keys['d'] = false;
+    });
+  }
+
   // Mobile Fire Button
   const fireBtn = document.getElementById('fireBtn');
   if (fireBtn) {
@@ -345,6 +378,20 @@ function initializeInput() {
     bombBtn.addEventListener('touchstart', e => {
       e.preventDefault();
       handleBomb();
+    });
+  }
+
+  // Mobile Fullscreen Button
+  const touchFullscreenBtn = document.getElementById('touchFullscreenBtn');
+  if (touchFullscreenBtn) {
+    touchFullscreenBtn.addEventListener('touchstart', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFullscreen();
+    });
+    touchFullscreenBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      toggleFullscreen();
     });
   }
 
@@ -438,10 +485,15 @@ function initializeInput() {
     });
   }
 
-  // FULLSCREEN BUTTON
+  // FULLSCREEN BUTTONS (Rahmen + Overlay im Vollbild)
   const fullscreenButton = document.getElementById('fullscreenButton');
   if (fullscreenButton) {
-    fullscreenButton.addEventListener('click', toggleFullscreen);
+    fullscreenButton.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); });
+  }
+  const exitFullscreenBtn = document.getElementById('exitFullscreenBtn');
+  if (exitFullscreenBtn) {
+    exitFullscreenBtn.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); });
+    exitFullscreenBtn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); toggleFullscreen(); });
   }
 
   const settingsButton = document.getElementById('settingsButton');
@@ -624,8 +676,8 @@ function updateTouchControlsVisibility() {
   const touchControls = document.getElementById('touchControls');
   if (!touchControls) return;
   
-  // Show touch controls if game is running
-  if (gameState.running) {
+  // Show touch controls only if game is running and enabled in settings
+  if (gameState.running && gameState.mobileControlsEnabled) {
     touchControls.style.display = 'flex';
   } else {
     touchControls.style.display = 'none';
@@ -634,19 +686,18 @@ function updateTouchControlsVisibility() {
 
 function updateTouchControlsPosition() {
   const touchControls = document.getElementById('touchControls');
+  const gamePlayArea = document.getElementById('gamePlayArea');
   if (!touchControls) return;
   
   const position = gameState.mobileControlsPosition || 'right';
+  const cls = position === 'left' ? 'touch-controls-left' : 'touch-controls-right';
   
-  // Remove old position classes
-  touchControls.classList.remove('touch-controls-left', 'touch-controls-right');
-  
-  // Add new position class
-  if (position === 'left') {
-    touchControls.classList.add('touch-controls-left');
-  } else {
-    touchControls.classList.add('touch-controls-right');
-  }
+  // Die Flex-Richtung (links/rechts vom Canvas) wird am Play-Area-Container gesteuert
+  [touchControls, gamePlayArea].forEach(el => {
+    if (!el) return;
+    el.classList.remove('touch-controls-left', 'touch-controls-right');
+    el.classList.add(cls);
+  });
 }
 
 // =====================================================
@@ -670,13 +721,29 @@ function closeSettings() {
   const settingsScreen = document.getElementById('settingsScreen');
   if (settingsScreen) settingsScreen.style.display = 'none';
   if (gameState.running) {
-    const gameContainer = document.getElementById('gameContainer');
-    if (gameContainer) gameContainer.style.display = 'block';
-    const hud = document.getElementById('hud');
-    if (hud) hud.style.display = 'block';
+    setGameChromeVisible(true);
+    updateTouchControlsVisibility();
+    updateTouchControlsPosition();
   } else {
     showBriefing();
   }
+}
+
+// Header, Status-Anzeigen und Button-Leiste (Pause/Vollbild/Einstellungen/Beenden)
+function setGameChromeVisible(visible) {
+  const gamePlayArea = document.getElementById('gamePlayArea');
+  if (gamePlayArea) {
+    gamePlayArea.style.display = visible ? 'block' : 'none';
+    gamePlayArea.classList.toggle('active', visible);
+  }
+  const gameContainer = document.getElementById('gameContainer');
+  if (gameContainer) gameContainer.style.display = visible ? 'block' : 'none';
+  const gameHeader = document.getElementById('gameHeader');
+  if (gameHeader) gameHeader.style.display = visible ? 'flex' : 'none';
+  const hud = document.getElementById('hud');
+  if (hud) hud.style.display = visible ? 'grid' : 'none';
+  const gameControls = document.getElementById('gameControls');
+  if (gameControls) gameControls.style.display = visible ? 'block' : 'none';
 }
 
 function showBriefing() {
@@ -718,9 +785,19 @@ function hideAllPanels() {
     if (panel) panel.style.display = 'none';
   });
   
+  // Hide game play area, header, HUD and button bar
+  setGameChromeVisible(false);
+  
   // Also hide touch controls
   const touchControls = document.getElementById('touchControls');
   if (touchControls) touchControls.style.display = 'none';
+
+  // Leaving the game always leaves fullscreen too
+  if (!gameState.running && gameState.fullscreen) {
+    gameState.fullscreen = false;
+    const mainContainer = document.querySelector('.main-container');
+    if (mainContainer) mainContainer.classList.remove('game-fullscreen');
+  }
 }
 
 function renderHighscores() {
@@ -780,14 +857,7 @@ function startGame() {
 
   hideAllPanels();
   
-  const gameContainer = document.getElementById('gameContainer');
-  if (gameContainer) gameContainer.style.display = 'block';
-  
-  const gameHeader = document.getElementById('gameHeader');
-  if (gameHeader) gameHeader.style.display = 'flex';
-  
-  const hud = document.getElementById('hud');
-  if (hud) hud.style.display = 'block';
+  setGameChromeVisible(true);
 
   // Show mobile touch controls if enabled
   updateTouchControlsVisibility();
@@ -850,6 +920,11 @@ function toggleFullscreen() {
       mainContainer.classList.remove('game-fullscreen');
     }
   }
+
+  const fullscreenText = document.querySelector('#fullscreenButton .btn-text');
+  if (fullscreenText) fullscreenText.textContent = gameState.fullscreen ? 'VOLLBILD AUS' : 'VOLLBILD';
+  const touchFullscreenBtn = document.getElementById('touchFullscreenBtn');
+  if (touchFullscreenBtn) touchFullscreenBtn.textContent = gameState.fullscreen ? '🗗' : '⛶';
   
   // Update touch controls visibility
   updateTouchControlsVisibility();

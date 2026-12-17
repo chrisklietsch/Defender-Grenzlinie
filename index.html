@@ -442,26 +442,44 @@
     </header>
 
     <!-- GAME AREA -->
-    <div id="gameContainer" class="game-container" style="display: none;">
-      <canvas id="gameCanvas" width="800" height="600"></canvas>
-    </div>
+    <div id="gamePlayArea" class="game-play-area" style="display: none;">
+      <!-- Nur im Vollbild sichtbar: zurück zur normalen Ansicht -->
+      <button id="exitFullscreenBtn" class="exit-fullscreen-btn" title="Vollbild verlassen (ESC)">🗗 VOLLBILD AUS</button>
 
-    <!-- TOUCH CONTROLS für Mobilgeräte - OUTSIDE gameContainer -->
-    <div class="touch-controls" id="touchControls" style="display: none;">
-      <div class="touch-controls-wrapper">
-        <!-- UP/DOWN BUTTONS - LEFT SIDE -->
-        <div class="move-buttons">
-          <button class="touch-btn up-btn" id="upBtn">▲</button>
-          <button class="touch-btn down-btn" id="downBtn">▼</button>
-        </div>
-        
-        <!-- FIRE BUTTON - CENTER -->
-        <button class="touch-btn fire-btn" id="fireBtn">🔫</button>
-        
-        <!-- ACTION BUTTONS - RIGHT SIDE -->
-        <div class="action-buttons">
-          <button class="touch-btn bomb-btn" id="bombBtn">💣</button>
-          <button class="touch-btn pause-btn" id="pauseBtn">⏸️</button>
+      <!-- GAME CONTAINER mit Canvas -->
+      <div id="gameContainer" class="game-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+      </div>
+
+      <!-- TOUCH CONTROLS - können rechts oder links sein -->
+      <div class="touch-controls" id="touchControls">
+        <div class="touch-controls-wrapper">
+          <!-- TOP ACTION BUTTONS -->
+          <div class="touch-top-buttons">
+            <button class="touch-btn bomb-btn" id="bombBtn">💣</button>
+            <button class="touch-btn pause-btn" id="pauseBtn">⏸️</button>
+            <button class="touch-btn fullscreen-btn" id="touchFullscreenBtn">⛶</button>
+          </div>
+          
+          <!-- CENTER SECTION - D-PAD + FIRE -->
+          <div class="touch-center">
+            <!-- UP BUTTON -->
+            <div class="touch-dpad-top">
+              <button class="touch-btn up-btn" id="upBtn">▲</button>
+            </div>
+            
+            <!-- MIDDLE ROW: LEFT, FIRE, RIGHT -->
+            <div class="touch-dpad-middle">
+              <button class="touch-btn left-btn" id="leftBtn">◄</button>
+              <button class="touch-btn fire-btn" id="fireBtn">FIRE</button>
+              <button class="touch-btn right-btn" id="rightBtn">►</button>
+            </div>
+            
+            <!-- DOWN BUTTON -->
+            <div class="touch-dpad-bottom">
+              <button class="touch-btn down-btn" id="downBtn">▼</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
