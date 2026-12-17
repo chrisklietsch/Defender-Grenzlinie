@@ -72,11 +72,11 @@ function initDOM() {
 }
 
 const DIFFICULTY_LEVELS = {
-  demo: { name: 'DEMO/TRAINING', speed: 1.5, spawnRate: 1500, lives: 999, bombs: 10, isDemo: true },
+  demo: { name: 'DEMO/TRAINING', speed: 1.5, spawnRate: 1000, lives: 999, bombs: 10, isDemo: true },
   easy: { name: 'LEICHT', speed: 2, spawnRate: 1000, lives: 5, bombs: 5 },
-  normal: { name: 'NORMAL', speed: 3.5, spawnRate: 700, lives: 3, bombs: 3 },
-  hard: { name: 'SCHWER', speed: 5, spawnRate: 500, lives: 2, bombs: 2 },
-  extreme: { name: 'EXTREM', speed: 7, spawnRate: 300, lives: 1, bombs: 1 }
+  normal: { name: 'NORMAL', speed: 3.5, spawnRate: 600, lives: 3, bombs: 3 },
+  hard: { name: 'SCHWER', speed: 5, spawnRate: 250, lives: 2, bombs: 2 },
+  extreme: { name: 'EXTREM', speed: 7, spawnRate: 120, lives: 1, bombs: 1 }
 };
 
 const VISION_MODES = {
