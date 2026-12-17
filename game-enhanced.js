@@ -146,110 +146,111 @@ function loadImages() {
 // =====================================================
 
 // Music tracks by genre - various online sources
+// Online-Musik: SoundHelix stellt seine Tracks frei zur Verwendung bereit und erlaubt Hotlinking.
+// Pro Genre eine Playlist; bei Ladefehler oder Trackende wird automatisch weitergeschaltet,
+// die lokale Datei ist immer der letzte Rückfall (z.B. offline).
+const SH = n => `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-${n}.mp3`;
+const LOCAL_MUSIC = 'assets/sounds/musik.mp3';
+
 const musicGenres = {
   synthwave: {
     name: 'Synthwave (Neon Vibes)',
-    tracks: [
-      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-      'https://freesound.org/data/previews/528/528864_11704698_preview.mp3',
-      'assets/sounds/musik.mp3'
-    ]
+    tracks: [SH(1), SH(8), SH(11), SH(16)]
   },
   electronic: {
     name: 'Electronic (High Energy)',
-    tracks: [
-      'https://freesound.org/data/previews/519/519743_5126880_preview.mp3',
-      'https://freesound.org/data/previews/440/440372_8905626_preview.mp3',
-      'assets/sounds/musik.mp3'
-    ]
+    tracks: [SH(4), SH(5), SH(9), SH(13)]
   },
   darksynth: {
     name: 'Dark Synth (Cinematic)',
-    tracks: [
-      'https://freesound.org/data/previews/519/519743_5126880_preview.mp3',
-      'https://freesound.org/data/previews/528/528864_11704698_preview.mp3',
-      'assets/sounds/musik.mp3'
-    ]
+    tracks: [SH(6), SH(12), SH(14), SH(17)]
   },
   ambient: {
     name: 'Ambient (Chill)',
-    tracks: [
-      'https://freesound.org/data/previews/440/440372_8905626_preview.mp3',
-      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
-      'assets/sounds/musik.mp3'
-    ]
+    tracks: [SH(2), SH(3), SH(10), SH(15)]
   },
   industrial: {
     name: 'Industrial (Aggressive)',
-    tracks: [
-      'https://freesound.org/data/previews/519/519743_5126880_preview.mp3',
-      'https://freesound.org/data/previews/440/440372_8905626_preview.mp3',
-      'assets/sounds/musik.mp3'
-    ]
+    tracks: [SH(7), SH(9), SH(13), SH(6)]
   }
 };
 
-function getBackgroundMusic() {
+// Soundeffekte liegen lokal bei – kein Netz nötig
+const soundEffectSources = {
+  shoot: 'assets/sounds/shoot.wav',
+  hit: 'assets/sounds/hit.wav',
+  powerup: 'assets/sounds/powerup.wav',
+  start: 'assets/sounds/start.wav',
+  gameover: 'assets/sounds/gameover.wav'
+};
+
+// Aktuelle Playlist (gemischt) und Position
+const musicQueue = { tracks: [], index: 0 };
+
+function buildMusicQueue() {
   const genre = gameState.musicGenre || 'synthwave';
-  const genreData = musicGenres[genre];
-  if (!genreData) return musicGenres.synthwave.tracks[0];
-  
-  const tracks = genreData.tracks;
-  return tracks[Math.floor(Math.random() * tracks.length)];
+  const genreData = musicGenres[genre] || musicGenres.synthwave;
+  const shuffled = [...genreData.tracks].sort(() => Math.random() - 0.5);
+  musicQueue.tracks = [...shuffled, LOCAL_MUSIC];
+  musicQueue.index = 0;
+}
+
+function currentMusicTrack() {
+  return musicQueue.tracks[musicQueue.index] || LOCAL_MUSIC;
+}
+
+// Nächsten Track laden; wiederholt die Online-Playlist, Lokaldatei nur wenn alles andere scheitert
+function advanceMusic(reason) {
+  const music = sounds.musik;
+  if (!music) return;
+  const onlineCount = musicQueue.tracks.length - 1;
+
+  if (reason === 'error') {
+    console.warn(`Musik-Track nicht ladbar: ${music.src} – nächster Track`);
+    musicQueue.index += 1;
+  } else {
+    // Trackende: Online-Playlist zyklisch weiterdrehen
+    musicQueue.index = onlineCount > 0 ? (musicQueue.index + 1) % onlineCount : 0;
+  }
+  if (musicQueue.index >= musicQueue.tracks.length) musicQueue.index = musicQueue.tracks.length - 1;
+
+  music.src = currentMusicTrack();
+  music.load();
+  if (gameState.running && !gameState.paused) music.play().catch(() => {});
 }
 
 function loadSounds() {
-  const soundSources = {
-    // Musik - Dynamisch basierend auf Wahl
-    musik: getBackgroundMusic(),
-    
-    // Feuer/Schuss - Laser sound
-    shoot: 'https://freesound.org/data/previews/16/16682_19674_preview.mp3',
-    
-    // Treffer - Explosion/Hit sound  
-    hit: 'https://freesound.org/data/previews/149/149271_1234173_preview.mp3',
-    
-    // Power-up - Positive sound
-    powerup: 'https://freesound.org/data/previews/270/270689_5349823_preview.mp3',
-    
-    // Start - Game start sound
-    start: 'https://freesound.org/data/previews/209/209693_3457535_preview.mp3',
-    
-    // Game Over
-    gameover: 'https://freesound.org/data/previews/207/207501_1894790_preview.mp3'
-  };
-
-  for (let key in soundSources) {
-    sounds[key] = new Audio();
-    sounds[key].crossOrigin = "anonymous";
-    sounds[key].src = soundSources[key];
-    sounds[key].volume = gameState.volume;
-    
-    if (key === 'musik') {
-      sounds[key].loop = true;
-      sounds[key].preload = 'auto';
-    }
-    
-    sounds[key].addEventListener('error', () => {
-      console.warn(`Sound ${key} failed to load - using fallback`);
-      // Fallback auf lokale Datei bei Online-Fehler
-      if (key === 'musik' && soundSources[key] !== 'assets/sounds/musik.mp3') {
-        sounds[key].src = 'assets/sounds/musik.mp3';
-      } else if (key === 'shoot' && soundSources[key] !== 'assets/sounds/shoot.wav') {
-        sounds[key].src = 'assets/sounds/shoot.wav';
-      } else if (key === 'hit' && soundSources[key] !== 'assets/sounds/hit.wav') {
-        sounds[key].src = 'assets/sounds/hit.wav';
-      } else if (key === 'powerup' && soundSources[key] !== 'assets/sounds/powerup.wav') {
-        sounds[key].src = 'assets/sounds/powerup.wav';
-      } else if (key === 'start' && soundSources[key] !== 'assets/sounds/start.wav') {
-        sounds[key].src = 'assets/sounds/start.wav';
-      } else if (key === 'gameover' && soundSources[key] !== 'assets/sounds/gameover.wav') {
-        sounds[key].src = 'assets/sounds/gameover.wav';
-      }
-    });
+  const keepPlaying = sounds.musik && !sounds.musik.paused;
+  if (sounds.musik) {
+    sounds.musik.pause();
+    sounds.musik.onerror = null;
+    sounds.musik.onended = null;
   }
-  
-  console.log(`Sounds initialized - Music Genre: ${gameState.musicGenre}`);
+
+  // Hinweis: KEIN crossOrigin="anonymous" – damit verlangt der Browser CORS-Header,
+  // die die Musik-Server nicht liefern. Ohne das Attribut spielt <audio> fremde URLs problemlos.
+  buildMusicQueue();
+  const music = new Audio();
+  music.preload = 'auto';
+  music.volume = gameState.volume;
+  music.defaultPlaybackRate = 1.1;
+  music.playbackRate = 1.1;
+  music.onerror = () => advanceMusic('error');
+  music.onended = () => advanceMusic('ended');
+  music.src = currentMusicTrack();
+  sounds.musik = music;
+  if (keepPlaying && gameState.running && !gameState.paused) music.play().catch(() => {});
+
+  for (const key in soundEffectSources) {
+    if (sounds[key]) continue;
+    const sfx = new Audio(soundEffectSources[key]);
+    sfx.preload = 'auto';
+    sfx.volume = gameState.volume;
+    sfx.onerror = () => console.warn(`Sound ${key} konnte nicht geladen werden`);
+    sounds[key] = sfx;
+  }
+
+  console.log(`Sounds initialisiert – Genre: ${gameState.musicGenre}, Track: ${music.src}`);
 }
 
 // =====================================================
@@ -371,13 +372,13 @@ function initializeInput() {
   // SETTINGS: Confirm Settings button
   const confirmSettingsButton = document.getElementById('confirmSettingsButton');
   if (confirmSettingsButton) {
-    confirmSettingsButton.addEventListener('click', showBriefing);
+    confirmSettingsButton.addEventListener('click', () => gameState.running ? closeSettings() : showBriefing());
   }
 
   // SETTINGS: Back button
   const backFromSettingsButton = document.getElementById('backFromSettingsButton');
   if (backFromSettingsButton) {
-    backFromSettingsButton.addEventListener('click', showMenu);
+    backFromSettingsButton.addEventListener('click', () => gameState.running ? closeSettings() : showMenu());
   }
 
   // BRIEFING: Continue button
@@ -426,7 +427,7 @@ function initializeInput() {
   const pauseSettingsButton = document.getElementById('pauseSettingsButton');
   if (pauseSettingsButton) {
     pauseSettingsButton.addEventListener('click', () => {
-      gameState.paused = false;
+      gameState.paused = true;
       const pauseScreen = document.getElementById('pauseScreen');
       if (pauseScreen) pauseScreen.style.display = 'none';
       showSettings();
@@ -457,6 +458,7 @@ function initializeInput() {
   if (settingsButton) {
     settingsButton.addEventListener('click', () => {
       gameState.paused = true;
+      if (sounds.musik) sounds.musik.pause();
       showSettings();
     });
   }
@@ -681,6 +683,11 @@ function closeSettings() {
     setGameChromeVisible(true);
     updateTouchControlsVisibility();
     updateTouchControlsPosition();
+    // Spiel und Musik weiterlaufen lassen (Einstellungen wurden aus dem laufenden Spiel geöffnet)
+    const wasPaused = gameState.paused;
+    gameState.paused = false;
+    if (sounds.musik) sounds.musik.play().catch(() => {});
+    if (wasPaused) gameLoop();
   } else {
     showBriefing();
   }
