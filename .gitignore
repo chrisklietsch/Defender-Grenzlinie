@@ -1,0 +1,16 @@
+# Build artifacts
+build/
+.gradle/
+*.apk
+*.keystore
+
+# IDE
+.idea/
+*.iml
+
+# OS
+.DS_Store
+*.swp
+
+# Temp
+*.bak
