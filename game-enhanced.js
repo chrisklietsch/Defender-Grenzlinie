@@ -306,80 +306,37 @@ function initializeInput() {
     });
   });
 
-  // New Touch Controls: Up/Down Buttons
-  const upBtn = document.getElementById('upBtn');
-  if (upBtn) {
-    upBtn.addEventListener('touchstart', e => {
-      e.preventDefault();
-      keys['arrowup'] = true;
-      keys['w'] = true;
-    });
-    upBtn.addEventListener('touchend', e => {
-      e.preventDefault();
-      keys['arrowup'] = false;
-      keys['w'] = false;
-    });
-  }
+  // Touch-Pad: Richtungstasten halten = Taste gedrückt (Touch + Maus, inkl. Abbruch/Rausrutschen)
+  const bindHoldButton = (id, keyNames) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const set = val => keyNames.forEach(k => { keys[k] = val; });
+    const press = e => { e.preventDefault(); e.stopPropagation(); set(true); };
+    const release = e => { if (e.cancelable) e.preventDefault(); set(false); };
+    btn.addEventListener('touchstart', press, { passive: false });
+    btn.addEventListener('touchend', release);
+    btn.addEventListener('touchcancel', release);
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+    // Klick auf Richtungstaste darf nicht als Schuss (document-click) durchgehen
+    btn.addEventListener('click', e => e.stopPropagation());
+  };
+  bindHoldButton('upBtn', ['arrowup', 'w']);
+  bindHoldButton('downBtn', ['arrowdown', 's']);
+  bindHoldButton('leftBtn', ['arrowleft', 'a']);
+  bindHoldButton('rightBtn', ['arrowright', 'd']);
 
-  const downBtn = document.getElementById('downBtn');
-  if (downBtn) {
-    downBtn.addEventListener('touchstart', e => {
-      e.preventDefault();
-      keys['arrowdown'] = true;
-      keys['s'] = true;
-    });
-    downBtn.addEventListener('touchend', e => {
-      e.preventDefault();
-      keys['arrowdown'] = false;
-      keys['s'] = false;
-    });
-  }
-
-  const leftBtn = document.getElementById('leftBtn');
-  if (leftBtn) {
-    leftBtn.addEventListener('touchstart', e => {
-      e.preventDefault();
-      keys['arrowleft'] = true;
-      keys['a'] = true;
-    });
-    leftBtn.addEventListener('touchend', e => {
-      e.preventDefault();
-      keys['arrowleft'] = false;
-      keys['a'] = false;
-    });
-  }
-
-  const rightBtn = document.getElementById('rightBtn');
-  if (rightBtn) {
-    rightBtn.addEventListener('touchstart', e => {
-      e.preventDefault();
-      keys['arrowright'] = true;
-      keys['d'] = true;
-    });
-    rightBtn.addEventListener('touchend', e => {
-      e.preventDefault();
-      keys['arrowright'] = false;
-      keys['d'] = false;
-    });
-  }
-
-  // Mobile Fire Button
-  const fireBtn = document.getElementById('fireBtn');
-  if (fireBtn) {
-    fireBtn.addEventListener('touchstart', e => {
-      e.preventDefault();
-      handleFire();
-    });
-  }
-
-  // Mobile Bomb Button
-  const bombBtn = document.getElementById('bombBtn');
-  if (bombBtn) {
-    bombBtn.addEventListener('touchstart', e => {
-      e.preventDefault();
-      handleBomb();
-    });
-  }
+  // Touch-Pad: Aktionstasten (einmal auslösen)
+  const bindTapButton = (id, action) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); action(); }, { passive: false });
+    btn.addEventListener('click', e => { e.stopPropagation(); action(); });
+  };
+  bindTapButton('fireBtn', handleFire);
+  bindTapButton('bombBtn', handleBomb);
+  bindTapButton('pauseBtn', togglePause);
 
   // Mobile Fullscreen Button
   const touchFullscreenBtn = document.getElementById('touchFullscreenBtn');

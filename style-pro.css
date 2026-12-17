@@ -1113,40 +1113,37 @@ body {
 
 .btn-start:active { transform: scale(0.98); }
 
-/* PAUSE BUTTON */
-.btn-pause {
-  color: #000;
-  background: linear-gradient(to right, #ff0, #cc0);
-  border-color: #ff0;
-}
-
-.btn-pause:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 20px rgba(255, 255, 0, 0.8);
-}
-
-/* YELLOW BUTTON */
-.btn-yellow {
-  color: #000;
-  background: linear-gradient(to right, #ff0, #cc0);
-  border-color: #ff0;
-}
-
-.btn-yellow:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 20px rgba(255, 255, 0, 0.8);
-}
-
-/* QUIT BUTTON */
+/* Einheitlicher grüner Glow für alle Aktions-Buttons (Pause, Vollbild, Einstellungen, Beenden) */
+.btn-pause,
+.btn-yellow,
+.btn-green,
 .btn-quit {
-  color: #fff;
-  background: linear-gradient(to right, #f00, #c00);
-  border-color: #f00;
+  color: #0f0;
+  background: rgba(0, 25, 0, 0.55);
+  border-color: #0f0;
+  text-shadow: 0 0 8px rgba(0, 255, 0, 0.9);
+  box-shadow: 0 0 12px rgba(0, 255, 0, 0.45), inset 0 0 10px rgba(0, 255, 0, 0.12);
+  animation: btnGlow 2.4s ease-in-out infinite;
 }
 
+.btn-pause:hover,
+.btn-yellow:hover,
+.btn-green:hover,
 .btn-quit:hover {
   transform: scale(1.05);
-  box-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+  background: rgba(0, 255, 0, 0.2);
+  box-shadow: 0 0 24px rgba(0, 255, 0, 0.9), inset 0 0 14px rgba(0, 255, 0, 0.25);
+  animation: none;
+}
+
+.btn-pause:active,
+.btn-yellow:active,
+.btn-green:active,
+.btn-quit:active { transform: scale(0.98); }
+
+@keyframes btnGlow {
+  0%, 100% { box-shadow: 0 0 10px rgba(0, 255, 0, 0.35), inset 0 0 8px rgba(0, 255, 0, 0.1); }
+  50%      { box-shadow: 0 0 20px rgba(0, 255, 0, 0.75), inset 0 0 12px rgba(0, 255, 0, 0.2); }
 }
 
 /* ===== PAUSE SCREEN ===== */
@@ -1268,122 +1265,160 @@ body {
   display: flex !important;
 }
 
-/* ===== TOUCH CONTROLS (Mobile) ===== */
+/* ===== TOUCH CONTROLS – Fernbedienungs-Pad ===== */
 .touch-controls {
-  width: 100%;
   position: relative;
-  margin-top: 0;
   display: flex;
   justify-content: center;
-  min-width: 350px;
+  align-items: flex-start;
+  flex: 0 0 auto;
+  margin: 0;
 }
 
 .touch-controls-wrapper {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  gap: 20px;
-  padding: 30px;
-  background: rgba(0, 255, 0, 0.5);
-  border-radius: 12px;
-  border: 3px solid #0f0;
-  box-shadow: 0 0 20px rgba(0, 255, 0, 0.6), inset 0 0 10px rgba(0, 255, 0, 0.3);
-  width: 100%;
+  gap: 14px;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
 }
 
-.touch-top-buttons {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  width: 100%;
+/* Runder Pad-Körper: 4 Ringsegmente + Feuerknopf */
+.touch-dpad {
+  --pad: 200px;
+  position: relative;
+  width: var(--pad);
+  height: var(--pad);
+  border-radius: 50%;
+  background: rgba(0, 20, 0, 0.35);
+  box-shadow: 0 0 18px rgba(0, 255, 0, 0.45), inset 0 0 18px rgba(0, 255, 0, 0.15);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.touch-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.touch-dpad-top,
-.touch-dpad-bottom {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-}
-
-.touch-dpad-middle {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-  width: 100%;
+/* Diagonale Trennlinien zwischen den vier Ringsegmenten */
+.touch-dpad::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  background: conic-gradient(
+    from 45deg,
+    rgba(0, 255, 0, 0.7) 0 1.2deg, transparent 1.2deg 88.8deg,
+    rgba(0, 255, 0, 0.7) 88.8deg 91.2deg, transparent 91.2deg 178.8deg,
+    rgba(0, 255, 0, 0.7) 178.8deg 181.2deg, transparent 181.2deg 268.8deg,
+    rgba(0, 255, 0, 0.7) 268.8deg 271.2deg, transparent 271.2deg 360deg
+  );
 }
 
 .touch-btn {
-  width: 80px;
-  height: 80px;
   padding: 0;
-  font-size: 36px;
-  background: #0f0;
-  color: #000;
-  border: 3px solid #0f0;
-  border-radius: 50%;
+  margin: 0;
   cursor: pointer;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  color: #0f0;
+  background: rgba(0, 255, 0, 0.22);
+  border: 2px solid rgba(0, 255, 0, 0.75);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  transition: all 0.1s;
-  box-shadow: 0 0 15px rgba(0, 255, 0, 0.8);
+  text-shadow: 0 0 6px rgba(0, 255, 0, 0.9);
+  box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+  transition: background 0.08s, box-shadow 0.08s, transform 0.08s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
 }
 
 .touch-btn:active {
-  transform: scale(0.9);
-  background: #00ff00;
-  box-shadow: 0 0 30px rgba(0, 255, 0, 1);
+  background: rgba(0, 255, 0, 0.55);
+  box-shadow: 0 0 22px rgba(0, 255, 0, 1);
 }
 
+/* Ringsegmente: Kreis-Hintergrund, per clip-path zum Viertelsektor geschnitten */
+.dpad-btn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  font-size: 22px;
+  background: rgba(0, 255, 0, 0.18);
+  border: 2px solid rgba(0, 255, 0, 0.6);
+  box-shadow: none;
+}
+
+.dpad-btn:active { background: rgba(0, 255, 0, 0.5); }
+
+.up-btn    { clip-path: polygon(50% 50%, 0 0, 100% 0);      align-items: flex-start; padding-top: 12px; }
+.right-btn { clip-path: polygon(50% 50%, 100% 0, 100% 100%); justify-content: flex-end; padding-right: 12px; }
+.down-btn  { clip-path: polygon(50% 50%, 100% 100%, 0 100%); align-items: flex-end; padding-bottom: 12px; }
+.left-btn  { clip-path: polygon(50% 50%, 0 100%, 0 0);      justify-content: flex-start; padding-left: 12px; }
+
 .fire-btn {
-  width: 120px;
-  height: 120px;
-  font-size: 56px;
-  background: rgba(255, 0, 0, 0.8);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44%;
+  height: 44%;
+  transform: translate(-50%, -50%);
+  font-size: 20px;
+  letter-spacing: 1px;
   color: #fff;
-  border-color: #f00;
-  box-shadow: 0 0 25px rgba(255, 0, 0, 0.8), inset 0 0 15px rgba(255, 0, 0, 0.4);
+  background: rgba(255, 0, 0, 0.55);
+  border-color: rgba(255, 60, 60, 0.9);
+  text-shadow: 0 0 6px #f00;
+  box-shadow: 0 0 18px rgba(255, 0, 0, 0.8), inset 0 0 12px rgba(255, 0, 0, 0.4);
+  z-index: 2;
 }
 
 .fire-btn:active {
-  background: #ff0000;
-  color: #fff;
-  box-shadow: 0 0 40px rgba(255, 0, 0, 1), inset 0 0 20px rgba(255, 0, 0, 0.6);
+  transform: translate(-50%, -50%) scale(0.94);
+  background: rgba(255, 0, 0, 0.85);
+  box-shadow: 0 0 30px rgba(255, 0, 0, 1), inset 0 0 16px rgba(255, 0, 0, 0.6);
 }
 
-.bomb-btn,
-.pause-btn,
-.fullscreen-btn {
-  width: 70px;
-  height: 70px;
-  font-size: 32px;
+/* Kleine runde Buttons unter dem Pad */
+.touch-small-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
 }
 
+.small-btn {
+  width: 52px;
+  height: 52px;
+  font-size: 22px;
+}
+
+.small-btn:active { transform: scale(0.92); }
+
+/* Vollbild: Pad halbtransparent in der Ecke über dem Spiel */
 .game-fullscreen .touch-controls {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  width: 100vw;
-  margin-top: 0;
+  bottom: 18px;
+  right: 18px;
+  left: auto;
+  width: auto;
   z-index: 1000;
 }
 
+.game-fullscreen .touch-controls.touch-controls-left {
+  right: auto;
+  left: 18px;
+}
+
 .game-fullscreen .touch-controls-wrapper {
-  width: 100%;
+  width: auto;
+  border: none;
   border-radius: 0;
-  border: 2px solid #0f0;
-  border-bottom: none;
 }
 
 /* ===== RESPONSIVE ===== */
