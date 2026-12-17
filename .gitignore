@@ -15,3 +15,9 @@ build/
 # Temp
 *.bak
 node_modules
+
+# Build-Ausgaben
+dist/
+desktop/www/
+# Icons für den Desktop-Build müssen versioniert bleiben
+!desktop/build/

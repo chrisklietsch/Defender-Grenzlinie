@@ -1,0 +1,49 @@
+{
+  "name": "defender-grenzlinie-desktop",
+  "version": "1.0.0",
+  "description": "Defender Grenzlinie – Desktop-Version (Windows)",
+  "author": "Defender Team",
+  "license": "MIT",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare-www": "bash ../scripts/build-www.sh && rm -rf www && cp -r ../dist/www www",
+    "start": "npm run prepare-www && electron .",
+    "build:win": "npm run prepare-www && electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.grenzlinie.defender",
+    "productName": "Defender Grenzlinie",
+    "artifactName": "Defender-Grenzlinie-Setup-${version}.${ext}",
+    "publish": null,
+    "directories": {
+      "output": "../dist/windows",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**/*"
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Defender Grenzlinie",
+      "uninstallDisplayName": "Defender Grenzlinie",
+      "deleteAppDataOnUninstall": true,
+      "runAfterFinish": true,
+      "language": "1031"
+    }
+  }
+}
