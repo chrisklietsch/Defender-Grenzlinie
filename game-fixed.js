@@ -124,6 +124,7 @@ input = {
   touchX: 400,
   touchY: 300,
   isTouching: false,
+  mouseDown: false,
   isMobile: /iPhone|iPad|iPod|Android|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
 };
 
@@ -252,6 +253,19 @@ function setupEventListeners() {
     input.mouseX = e.clientX - rect.left;
     input.mouseY = e.clientY - rect.top;
   });
+  
+  // Dauerfeuer mit Maustasten
+  document.addEventListener('mousedown', (e) => {
+    if (e.button === 0) { // Nur Linksklick
+      input.mouseDown = true;
+    }
+  });
+  document.addEventListener('mouseup', (e) => {
+    if (e.button === 0) {
+      input.mouseDown = false;
+    }
+  });
+  
   document.addEventListener('click', (e) => {
     // Rechte Maustaste ignorieren (button 2)
     if (e.button === 2) return;
@@ -410,6 +424,11 @@ function gameLoop() {
     updateEnemies();
     updateProjectiles();
     
+    // Dauerfeuer: Schießen wenn Maus gedrückt oder SPACE/F gedrückt
+    if (input.mouseDown || input.keys[' '] || input.keys['f'] || input.keys['F']) {
+      playerShoot();
+    }
+    
     spawnTimer--;
     if (spawnTimer <= 0) {
       spawnEnemy();
@@ -524,7 +543,19 @@ function updateProjectiles() {
     }
 
     gameState.enemies.forEach((enemy, eIdx) => {
-      if (checkCollision(proj, enemy)) {
+      // Hitbox-Radius um Gegner herum (40 pixels = "1cm" erweiterte Hitzone)
+      const hitRadius = 40;
+      const enemyCenterX = enemy.x + enemy.width / 2;
+      const enemyCenterY = enemy.y + enemy.height / 2;
+      const projCenterX = proj.x + (proj.width || 5) / 2;
+      const projCenterY = proj.y + (proj.height || 5) / 2;
+      
+      const distance = Math.sqrt(
+        Math.pow(projCenterX - enemyCenterX, 2) + 
+        Math.pow(projCenterY - enemyCenterY, 2)
+      );
+      
+      if (distance < hitRadius) {
         gameState.projectiles.splice(idx, 1);
         gameState.enemies.splice(eIdx, 1);
         gameState.score += enemy.isAlly ? 10 : 100;
