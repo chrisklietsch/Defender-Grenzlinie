@@ -793,11 +793,7 @@ function hideAllPanels() {
   if (touchControls) touchControls.style.display = 'none';
 
   // Leaving the game always leaves fullscreen too
-  if (!gameState.running && gameState.fullscreen) {
-    gameState.fullscreen = false;
-    const mainContainer = document.querySelector('.main-container');
-    if (mainContainer) mainContainer.classList.remove('game-fullscreen');
-  }
+  if (!gameState.running && gameState.fullscreen) setFullscreen(false);
 }
 
 function renderHighscores() {
@@ -909,26 +905,44 @@ function togglePause() {
 
 function toggleFullscreen() {
   if (!gameState.running) return;
+  setFullscreen(!gameState.fullscreen);
+}
 
-  gameState.fullscreen = !gameState.fullscreen;
+// Layout-Vollbild (Rahmen weg, Canvas füllt Fenster) + echtes Browser-Vollbild (Fullscreen-API)
+function setFullscreen(on) {
+  gameState.fullscreen = on;
   
   const mainContainer = document.querySelector('.main-container');
-  if (mainContainer) {
-    if (gameState.fullscreen) {
-      mainContainer.classList.add('game-fullscreen');
-    } else {
-      mainContainer.classList.remove('game-fullscreen');
-    }
-  }
+  if (mainContainer) mainContainer.classList.toggle('game-fullscreen', on);
 
   const fullscreenText = document.querySelector('#fullscreenButton .btn-text');
-  if (fullscreenText) fullscreenText.textContent = gameState.fullscreen ? 'VOLLBILD AUS' : 'VOLLBILD';
+  if (fullscreenText) fullscreenText.textContent = on ? 'VOLLBILD AUS' : 'VOLLBILD';
   const touchFullscreenBtn = document.getElementById('touchFullscreenBtn');
-  if (touchFullscreenBtn) touchFullscreenBtn.textContent = gameState.fullscreen ? '🗗' : '⛶';
+  if (touchFullscreenBtn) touchFullscreenBtn.textContent = on ? '🗗' : '⛶';
+
+  const doc = document;
+  const root = doc.documentElement;
+  const isNative = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
+  try {
+    if (on && !isNative) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) Promise.resolve(req.call(root)).catch(() => {});
+    } else if (!on && isNative) {
+      const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
+      if (exit) Promise.resolve(exit.call(doc)).catch(() => {});
+    }
+  } catch (_) { /* Fullscreen-API nicht verfügbar – Layout-Vollbild reicht */ }
   
-  // Update touch controls visibility
   updateTouchControlsVisibility();
 }
+
+// Verlässt der Nutzer das Browser-Vollbild selbst (ESC/Zurück-Geste), Layout nachziehen
+['fullscreenchange', 'webkitfullscreenchange'].forEach(evt => {
+  document.addEventListener(evt, () => {
+    const isNative = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!isNative && gameState.fullscreen) setFullscreen(false);
+  });
+});
 
 function handleFire() {
   if (!gameState.running || gameState.paused || !player) return;
