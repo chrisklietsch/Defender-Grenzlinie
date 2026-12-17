@@ -72,7 +72,7 @@ function initDOM() {
 }
 
 const DIFFICULTY_LEVELS = {
-  demo: { name: 'DEMO/TRAINING', speed: 1.5, spawnRate: 1000, lives: 999, bombs: 10, isDemo: true },
+  demo: { name: 'DEMO/TRAINING', speed: 1.5, spawnRate: 500, lives: 999, bombs: 10, isDemo: true },
   easy: { name: 'LEICHT', speed: 2, spawnRate: 1000, lives: 5, bombs: 5 },
   normal: { name: 'NORMAL', speed: 3.5, spawnRate: 600, lives: 3, bombs: 3 },
   hard: { name: 'SCHWER', speed: 5, spawnRate: 250, lives: 2, bombs: 2 },
@@ -252,7 +252,9 @@ function setupEventListeners() {
     input.mouseX = e.clientX - rect.left;
     input.mouseY = e.clientY - rect.top;
   });
-  document.addEventListener('click', () => {
+  document.addEventListener('click', (e) => {
+    // Rechte Maustaste ignorieren (button 2)
+    if (e.button === 2) return;
     if (gameState.isRunning && !gameState.isPaused) playerShoot();
   });
 
@@ -463,13 +465,23 @@ function playerShoot() {
     const dirX = distance > 0 ? dx / distance : 0;
     const dirY = distance > 0 ? dy / distance : -1;
     
+    // Zwei Raketen abfeuern - von links und rechts der Batterie
     gameState.projectiles.push({
-      x: player.x,
+      x: player.x - 15,
       y: player.y - 20,
       vx: dirX * 7,
       vy: dirY * 7,
       fromPlayer: true
     });
+    
+    gameState.projectiles.push({
+      x: player.x + 15,
+      y: player.y - 20,
+      vx: dirX * 7,
+      vy: dirY * 7,
+      fromPlayer: true
+    });
+    
     player.lastShot = Date.now();
   }
 }
