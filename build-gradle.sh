@@ -1,6 +1,5 @@
 #!/bin/bash
-# Defender Grenzlinie - Gradle Build Script
-# Einfach nur ./build-gradle.sh aufrufen!
+# Defender Grenzlinie - Gradle Build Script (FUNCTIONAL)
 
 set -e
 
@@ -9,6 +8,7 @@ echo "======================================"
 
 # Setze Android SDK
 export ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
+export PATH="$ANDROID_HOME/build-tools/34.0.0:$PATH"
 
 if [ ! -d "$ANDROID_HOME" ]; then
     echo "❌ Android SDK nicht gefunden unter $ANDROID_HOME"
@@ -16,12 +16,14 @@ if [ ! -d "$ANDROID_HOME" ]; then
 fi
 
 echo "✅ ANDROID_HOME=$ANDROID_HOME"
+echo ""
 
 # Clean und Release Build
-echo "🔨 Baue APK..."
+echo "🔨 Baue APK mit Gradle..."
 ./gradlew --no-daemon clean assembleRelease
 
 # Signiere
+echo ""
 echo "🔐 Signiere APK..."
 jarsigner -verbose \
   -sigalg SHA256withRSA -digestalg SHA-256 \
@@ -33,8 +35,12 @@ jarsigner -verbose \
 cp app/build/outputs/apk/release/app-release-unsigned.apk defender-grenzlinie-final.apk
 
 echo ""
-echo "✅ FERTIG!"
+echo "✅ BUILD FERTIG!"
+echo ""
+ls -lh defender-grenzlinie-final.apk
+echo ""
 echo "📱 Installiere mit:"
 echo "   adb install defender-grenzlinie-final.apk"
 echo ""
-ls -lh defender-grenzlinie-final.apk
+echo "🔍 Validiere mit:"
+echo "   ./validate-apk.sh"
