@@ -39,7 +39,10 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #000 0%, #001a00 50%, #000 100%);
+  background: 
+    repeating-linear-gradient(45deg, transparent, transparent 50px, rgba(0, 255, 0, 0.03) 50px, rgba(0, 255, 0, 0.03) 100px),
+    repeating-linear-gradient(-45deg, transparent, transparent 50px, rgba(0, 100, 0, 0.03) 50px, rgba(0, 100, 0, 0.03) 100px),
+    linear-gradient(135deg, #000 0%, #001a00 50%, #000 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -760,7 +763,22 @@ body {
   width: 100%;
   max-width: 800px;
   margin: 0 auto 30px;
-  background: #000;
+  background: 
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 255, 0, 0.02),
+      rgba(0, 255, 0, 0.02) 10px,
+      transparent 10px,
+      transparent 20px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 100, 0, 0.03),
+      rgba(0, 100, 0, 0.03) 10px,
+      transparent 10px,
+      transparent 20px
+    ),
+    linear-gradient(135deg, #000a00 0%, #001a00 50%, #000500 100%);
   border: 4px solid #0f0;
   box-shadow: 
     0 0 40px rgba(0, 255, 0, 0.7),

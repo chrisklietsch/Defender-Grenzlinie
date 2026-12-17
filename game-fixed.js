@@ -469,8 +469,9 @@ function gameLoop() {
 function spawnEnemy() {
   // Bestimme zufällig ob Drohne oder Bomber
   // Bei höherer Schwierigkeit: mehr Bomber
-  const spawnBoomer = Math.random() < (gameState.difficulty === DIFFICULTY_LEVELS.extreme ? 0.4 : 
-                                        gameState.difficulty === DIFFICULTY_LEVELS.hard ? 0.3 : 0.2);
+  const difficultLevel = gameState.difficulty.name;
+  const spawnBoomer = Math.random() < (difficultLevel === 'EXTREM' ? 0.4 : 
+                                        difficultLevel === 'SCHWER' ? 0.3 : 0.2);
   
   const enemy = {
     x: Math.random() > 0.5 ? -60 : canvas.width + 60,
