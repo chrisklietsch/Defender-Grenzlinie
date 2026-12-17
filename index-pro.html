@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎮 DEFENDER: GRENZLINIE - Pro Edition</title>
+  <link rel="stylesheet" href="style-pro.css">
+</head>
+<body>
+  <div class="main-container">
+    <!-- HEADER -->
+    <header class="game-header">
+      <div class="header-content">
+        <h1>⚔️ DEFENDER: GRENZLINIE ⚔️</h1>
+        <p class="tagline">Verteidige die Grenze vor der Invasion!</p>
+      </div>
+    </header>
+
+    <!-- GAME AREA -->
+    <div id="gameContainer" class="game-container">
+      <div class="radar-display">
+        <div class="radar-circle"></div>
+        <div class="radar-ping"></div>
+      </div>
+      <canvas id="gameCanvas" width="800" height="600"></canvas>
+      
+      <!-- STATUS PANEL -->
+      <div class="status-panel">
+        <div class="status-item">
+          <span class="status-label">💥 SCORE</span>
+          <span id="scoreDisplay" class="status-value">0</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">❤️ LEBEN</span>
+          <span id="livesDisplay" class="status-value">3</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">⏱️ STATUS</span>
+          <span id="statusDisplay" class="status-value">☀️ TAG</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls-section">
+      <div class="button-group">
+        <button id="startButton" class="btn btn-start">
+          <span class="btn-icon">▶</span>
+          <span class="btn-text">SPIEL STARTEN</span>
+        </button>
+        <button id="pauseButton" class="btn btn-pause" style="display: none;">
+          <span class="btn-icon">⏸️</span>
+          <span class="btn-text">PAUSE</span>
+        </button>
+        <button id="quitButton" class="btn btn-quit" style="display: none;">
+          <span class="btn-icon">❌</span>
+          <span class="btn-text">BEENDEN</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- INSTRUCTIONS -->
+    <div class="instructions-panel">
+      <h3>🎮 STEUERUNG</h3>
+      <div class="controls-grid">
+        <div class="control-item">
+          <span class="control-key">↑ / ↓</span>
+          <span class="control-desc">Bewegen</span>
+        </div>
+        <div class="control-item">
+          <span class="control-key">SPACE</span>
+          <span class="control-desc">Schießen</span>
+        </div>
+        <div class="control-item">
+          <span class="control-key">B</span>
+          <span class="control-desc">Bombe</span>
+        </div>
+        <div class="control-item">
+          <span class="control-key">P</span>
+          <span class="control-desc">Pause</span>
+        </div>
+      </div>
+      <div class="game-info">
+        <p><strong>Ziel:</strong> Verteidige die Grenzlinie vor Drohnen und Bombern!</p>
+        <p><strong>Drohnen:</strong> 15 Punkte | <strong>Boss:</strong> 100 Punkte</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="game-pro.js"></script>
+</body>
+</html>

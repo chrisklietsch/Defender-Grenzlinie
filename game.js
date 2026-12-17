@@ -1,225 +1,539 @@
+// DEFENDER GRENZLINIE - Professionelle Version
+// Spieler: Jagdpilot der EU gegen russische Drohnen & Verbündete
+// Features: Schwierigkeitsstufen, Tag/Nacht, Nachtsicht, SoFunk-Befehle
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-const startButton = document.getElementById('startButton');
-const pauseButton = document.getElementById('pauseButton');
-const quitButton = document.getElementById('quitButton');
 
-const sounds = {
-  hit: new Audio('assets/sounds/hit.wav'),
-  powerup: new Audio('assets/sounds/powerup.wav'),
-  start: new Audio('assets/sounds/start.wav'),
-  shoot: new Audio('assets/sounds/shoot.wav'),
-  musik: new Audio('assets/sounds/musik.mp3'),
-  gameover: new Audio('assets/sounds/gameover.wav')
+// === KONSTANTEN & EINSTELLUNGEN ===
+const DIFFICULTY = {
+  EASY: { name: 'LEICHT', speed: 2, spawnRate: 1000, health: 100 },
+  MEDIUM: { name: 'MITTEL', speed: 3.5, spawnRate: 700, health: 60 },
+  HARD: { name: 'SCHWER', speed: 5, spawnRate: 500, health: 40 },
+  EXTREME: { name: 'EXTREM', speed: 7, spawnRate: 300, health: 30 }
 };
 
-const images = {};
-const imageSources = {
-  player: 'assets/images/player.png',
-  drone: 'assets/images/drone.png',
-  bomber: 'assets/images/bomber.png',
-  bullet: 'assets/images/bullet.png',
-  shield: 'assets/images/schild_glow.png',
-  explosion: 'assets/images/explosion.png',
-  bomb: 'assets/images/bomb_effect.png',
-  background: 'assets/images/background.png'
+const VISION_MODES = {
+  DAY: 'TAG',
+  NIGHT: 'NACHT',
+  NIGHT_VISION: 'NACHTSICHT'
 };
 
-let keys = {};
-let player, enemies = [], bullets = [], enemyBullets = [], boss = null;
-let score = 0, lives = 3, shieldActive = false, shieldHits = 0, bombs = 1;
-let gameRunning = false;
-let bombEffectTimer = 0;
-let paused = false;
+// === SPIELZUSTAND ===
+let gameState = {
+  difficulty: DIFFICULTY.MEDIUM,
+  visionMode: VISION_MODES.DAY,
+  isRunning: false,
+  isPaused: false,
+  score: 0,
+  level: 1,
+  health: 100,
+  drohnen: [],
+  projectiles: [],
+  gameTime: 0,
+  sofunkMessages: [],
+  sofunkEnabled: true
+};
 
-// Bildinitialisierung mit Fallback-Erkennung
-for (let key in imageSources) {
-  images[key] = new Image();
-  images[key].src = imageSources[key];
-  images[key].onerror = () => console.warn(`Bild ${key} konnte nicht geladen werden.`);
+// === SPIELER (Jagdpilot) ===
+const player = {
+  x: canvas.width / 2,
+  y: canvas.height - 60,
+  width: 40,
+  height: 50,
+  speed: 6,
+  health: 100,
+  maxHealth: 100,
+  fireRate: 150,
+  lastShot: 0
+};
+
+// === INITIALISIERUNG ===
+function initGame() {
+  // Intro-Screen
+  showIntroScreen();
 }
 
-document.addEventListener('keydown', e => {
-  keys[e.key] = true;
-  if (e.key === 'p') togglePause();
-});
-document.addEventListener('keyup', e => keys[e.key] = false);
+function showIntroScreen() {
+  ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : 
+                   gameState.visionMode === VISION_MODES.NIGHT ? '#1a1a2e' : '#87ceeb';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-startButton.addEventListener('click', () => {
-  startButton.style.display = 'none';
-  pauseButton.style.display = 'none';
-  quitButton.style.display = 'none';
-  sounds.start.play();
-  sounds.musik.currentTime = 0;
-  sounds.musik.play();
-  player = createPlayer();
-  enemies = []; bullets = []; enemyBullets = []; boss = null;
-  score = 0; lives = 3; shieldActive = false; shieldHits = 0; bombs = 1;
-  gameRunning = true; paused = false;
-  requestAnimationFrame(gameLoop);
-});
+  ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : '#fff';
+  ctx.font = 'bold 48px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('DEFENDER GRENZLINIE', canvas.width / 2, 80);
 
-pauseButton.addEventListener('click', togglePause);
-quitButton.addEventListener('click', beendeSpiel);
+  ctx.font = '20px Arial';
+  ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : '#000';
+  
+  let yPos = 150;
+  const introText = [
+    'DU BIST EIN JAGDPILOT DER EU',
+    'Deine Mission: Verteidigung der europäischen Außengrenzen',
+    'Gegner: Russische Drohnen & Verbündete',
+    '',
+    '⚔️ STEUERUNG:',
+    'Maus: Bewegen',
+    'Links-Klick: Schießen (nach LINKS)',
+    'Pfeiltasten / WASD: Bewegen',
+    'Leertaste: Schießen',
+    'G: Gamepad aktivieren',
+    '',
+    'VERTEIDIGER schießt nach RECHTS',
+    'ANGREIFER schießen nach LINKS',
+    '',
+    '⚙️ EINSTELLUNGEN:',
+    'D: Schwierigkeit (LEICHT/MITTEL/SCHWER/EXTREM)',
+    'V: Vision-Modus (TAG/NACHT/NACHTSICHT)',
+    'S: SoFunk-Befehle (EIN/AUS)',
+    'P: Pause',
+    '',
+    'Klicke um zu starten →'
+  ];
 
-function togglePause() {
-  paused = !paused;
-  if (paused) {
-    sounds.musik.pause();
-    pauseButton.textContent = 'Fortsetzen';
-  } else {
-    sounds.musik.play();
-    pauseButton.textContent = 'Pause';
-    requestAnimationFrame(gameLoop);
-  }
+  introText.forEach((text, idx) => {
+    ctx.fillText(text, canvas.width / 2, yPos + idx * 25);
+  });
+
+  gameState.isRunning = false;
 }
 
-function createPlayer() {
-  return { x: 100, y: canvas.height / 2 - 40, width: 80, height: 80, speed: 5 };
-}
-function createDrone() {
-  return { x: canvas.width, y: Math.random() * (canvas.height - 60), width: 60, height: 60, speed: 3 };
-}
-function createBoss() {
-  return { x: canvas.width, y: Math.random() * (canvas.height - 100), width: 100, height: 100, speed: 2, fireRate: 60, fireTimer: 0 };
-}
-function createBullet(x, y, direction, isEnemy = false) {
-  return { x, y, width: 20, height: 10, speed: isEnemy ? -6 : 6, isEnemy };
+function startGame() {
+  gameState.isRunning = true;
+  gameState.score = 0;
+  gameState.level = 1;
+  gameState.health = 100;
+  gameState.drohnen = [];
+  gameState.projectiles = [];
+  gameState.gameTime = 0;
+  gameState.sofunkMessages = [];
+  player.health = player.maxHealth;
+  player.x = canvas.width / 2;
+  player.y = canvas.height - 60;
+  gameLoop();
 }
 
-function gameLoop() {
-  if (!gameRunning || paused) return;
+// === RENDERING ===
+function drawBackground() {
+  if (gameState.visionMode === VISION_MODES.DAY) {
+    // Freundlicher Tag - Blauer Himmel mit Wolken
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#87ceeb');
+    gradient.addColorStop(1, '#e0f6ff');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  if (images.background.complete && images.background.naturalWidth !== 0) {
-    ctx.drawImage(images.background, 0, 0, canvas.width, canvas.height);
-  } else {
-    ctx.fillStyle = 'black';
+    // Wolken
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    drawCloud(100, 60, 60);
+    drawCloud(400, 100, 80);
+    drawCloud(650, 50, 70);
+  } else if (gameState.visionMode === VISION_MODES.NIGHT) {
+    // Finstere Nacht
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#0a0e27');
+    gradient.addColorStop(1, '#1a1a2e');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Sterne
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 50; i++) {
+      const x = (i * 73) % canvas.width;
+      const y = (i * 97) % (canvas.height / 2);
+      ctx.fillRect(x, y, 2, 2);
+    }
+  } else if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
+    // Nachtsicht - Grüner Monochrom
+    ctx.fillStyle = '#001a00';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
+}
 
-  if (keys['ArrowUp'] && player.y > 0) player.y -= player.speed;
-  if (keys['ArrowDown'] && player.y < canvas.height - player.height) player.y += player.speed;
-  if (keys[' '] && bullets.length < 10) {
-    bullets.push(createBullet(player.x + player.width, player.y + player.height / 2 - 5));
-    sounds.shoot.play();
-  }
-  if (keys['b'] && bombs > 0) {
-    enemies = [];
-    bombEffectTimer = 30;
-    bombs--;
-  }
-
-  if (Math.random() < 0.02) enemies.push(createDrone());
-  if (!boss && score >= 100) boss = createBoss();
-
-  enemies.forEach(e => e.x -= e.speed);
-  enemies = enemies.filter(e => e.x + e.width > 0);
-
-  if (boss) {
-    boss.x -= boss.speed;
-    boss.fireTimer++;
-    if (boss.fireTimer >= boss.fireRate) {
-      enemyBullets.push(createBullet(boss.x, boss.y + boss.height / 2 - 5, -1, true));
-      boss.fireTimer = 0;
-    }
-  }
-
-  bullets.forEach(b => b.x += b.speed);
-  enemyBullets.forEach(b => b.x += b.speed);
-  bullets = bullets.filter(b => b.x < canvas.width);
-  enemyBullets = enemyBullets.filter(b => b.x > 0);
-
-  bullets.forEach(b => {
-    enemies.forEach((e, ei) => {
-      if (checkCollision(b, e)) {
-        enemies.splice(ei, 1);
-        score += 10;
-        sounds.hit.play();
-      }
-    });
-    if (boss && checkCollision(b, boss)) {
-      boss = null;
-      score += 50;
-      sounds.hit.play();
-    }
-  });
-
-  enemyBullets.forEach((b, bi) => {
-    if (checkCollision(b, player)) {
-      enemyBullets.splice(bi, 1);
-      if (shieldActive) {
-        shieldHits++;
-        if (shieldHits >= 5) {
-          shieldActive = false;
-          shieldHits = 0;
-        }
-      } else {
-        lives--;
-        sounds.hit.play();
-        if (lives <= 0) {
-          beendeSpiel();
-          return;
-        }
-      }
-    }
-  });
-
-  drawPlayer();
-  enemies.forEach(drawEnemy);
-  if (boss) drawBoss();
-  bullets.forEach(drawBullet);
-  enemyBullets.forEach(drawBullet);
-  if (shieldActive) drawShield();
-  if (bombEffectTimer > 0) {
-    drawBombEffect();
-    bombEffectTimer--;
-  }
-
-  drawHUD();
-  requestAnimationFrame(gameLoop);
+function drawCloud(x, y, width) {
+  ctx.beginPath();
+  ctx.arc(x, y, width / 3, 0, Math.PI * 2);
+  ctx.arc(x + width / 3, y, width / 2.5, 0, Math.PI * 2);
+  ctx.arc(x + (2 * width) / 3, y, width / 3, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawPlayer() {
-  if (images.player.complete && images.player.naturalWidth !== 0) {
-    ctx.save();
-    ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
-    ctx.rotate(Math.PI / 2);
-    ctx.drawImage(images.player, -player.width / 2, -player.height / 2, player.width, player.height);
-    ctx.restore();
+  ctx.save();
+  ctx.translate(player.x, player.y);
+
+  // Cockpit-Effekt
+  if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
+    ctx.fillStyle = '#00ff00';
+  } else if (gameState.visionMode === VISION_MODES.NIGHT) {
+    ctx.fillStyle = '#ff6b6b';
   } else {
-    ctx.fillStyle = 'lime';
-    ctx.font = 'bold 24px Arial';
-    ctx.fillText("O", player.x + player.width / 2 - 12, player.y + player.height / 2 + 8);
+    ctx.fillStyle = '#ff4444';
+  }
+
+  // Flugzeugrumpf
+  ctx.fillRect(-15, -20, 30, 40);
+  // Flügel
+  ctx.fillRect(-25, -5, 50, 10);
+  // Cockpit
+  ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : '#ffff00';
+  ctx.fillRect(-5, -15, 10, 15);
+
+  ctx.restore();
+
+  // Health-Anzeige
+  drawHealthBar(player.x - 20, player.y - 35, 40, 5, player.health / player.maxHealth);
+}
+
+function drawHealthBar(x, y, width, height, percent) {
+  ctx.fillStyle = '#333';
+  ctx.fillRect(x, y, width, height);
+  ctx.fillStyle = percent > 0.5 ? '#00ff00' : percent > 0.25 ? '#ffff00' : '#ff0000';
+  ctx.fillRect(x, y, width * percent, height);
+  ctx.strokeStyle = '#fff';
+  ctx.strokeRect(x, y, width, height);
+}
+
+function drawDrohne(drone) {
+  ctx.save();
+  ctx.translate(drone.x, drone.y);
+
+  // Drohnen-Effekt basierend auf Modus
+  if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
+    ctx.fillStyle = '#00ff00';
+    ctx.shadowColor = '#00ff00';
+    ctx.shadowBlur = 10;
+  } else if (gameState.visionMode === VISION_MODES.NIGHT) {
+    ctx.fillStyle = '#ff4444';
+  } else {
+    ctx.fillStyle = drone.allied ? '#4444ff' : '#ff4444';
+  }
+
+  // Drohne zeichnen
+  ctx.beginPath();
+  ctx.arc(0, 0, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Propeller
+  ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : 
+                 drone.allied ? '#4444ff' : '#ff4444';
+  ctx.fillRect(-18, -5, 10, 10);
+  ctx.fillRect(8, -5, 10, 10);
+
+  ctx.restore();
+
+  // Health-Anzeige
+  drawHealthBar(drone.x - 15, drone.y - 25, 30, 3, drone.health / drone.maxHealth);
+}
+
+function drawProjectiles() {
+  gameState.projectiles.forEach(proj => {
+    if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
+      ctx.fillStyle = '#00ff00';
+      ctx.shadowColor = '#00ff00';
+      ctx.shadowBlur = 5;
+    } else {
+      ctx.fillStyle = '#ffff00';
+    }
+    ctx.fillRect(proj.x - 2, proj.y - 5, 4, 10);
+  });
+  ctx.shadowBlur = 0;
+}
+
+function drawUI() {
+  ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : '#000';
+  ctx.font = 'bold 20px Arial';
+  ctx.textAlign = 'left';
+
+  ctx.fillText(`Score: ${gameState.score}`, 10, 30);
+  ctx.fillText(`Level: ${gameState.level}`, 10, 60);
+  ctx.fillText(`Health: ${player.health}/${player.maxHealth}`, 10, 90);
+  ctx.fillText(`Difficulty: ${gameState.difficulty.name}`, 10, 120);
+  ctx.fillText(`Vision: ${gameState.visionMode}`, 10, 150);
+
+  // SoFunk-Befehle
+  if (gameState.sofunkEnabled && gameState.sofunkMessages.length > 0) {
+    ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : '#ff4444';
+    ctx.font = 'bold 16px Arial';
+    ctx.textAlign = 'center';
+    gameState.sofunkMessages.forEach((msg, idx) => {
+      if (msg.alpha > 0) {
+        ctx.globalAlpha = msg.alpha;
+        ctx.fillText(msg.text, canvas.width / 2, 40 + idx * 30);
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // Pause-Anzeige
+  if (gameState.isPaused) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 48px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('PAUSE', canvas.width / 2, canvas.height / 2);
   }
 }
 
-function drawEnemy(e) {
-  if (images.drone.complete && images.drone.naturalWidth !== 0) {
-    ctx.drawImage(images.drone, e.x, e.y, e.width, e.height);
-  } else {
-    ctx.fillStyle = 'red';
-    ctx.font = 'bold 24px Arial';
-    ctx.fillText("X", e.x + e.width / 2 - 12, e.y + e.height / 2 + 8);
+// === SPIELMECHANIK ===
+function spawnDrone() {
+  const allied = Math.random() > 0.6; // 40% Verbündete
+  const drone = {
+    x: allied ? 0 : canvas.width,
+    y: Math.random() * (canvas.height - 100),
+    width: 30,
+    height: 30,
+    speed: gameState.difficulty.speed,
+    health: gameState.difficulty.health,
+    maxHealth: gameState.difficulty.health,
+    allied: allied,
+    shootTimer: 0
+  };
+  gameState.drohnen.push(drone);
+
+  if (gameState.sofunkEnabled) {
+    addSoFunkMessage(allied ? '✓ Verbündete erkannt' : '⚠ ANGRIFF VON RECHTS');
   }
 }
 
-function drawBoss() {
-  if (images.bomber.complete && images.bomber.naturalWidth !== 0) {
-    ctx.drawImage(images.bomber, boss.x, boss.y, boss.width, boss.height);
-  } else {
-    ctx.fillStyle = 'purple';
-    ctx.font = 'bold 24px Arial';
-    ctx.fillText("XX", boss.x + boss.width / 2 - 24, boss.y + boss.height / 2 + 8);
+function addSoFunkMessage(text) {
+  gameState.sofunkMessages.push({
+    text: text,
+    alpha: 1,
+    life: 2000
+  });
+}
+
+function updateDrones() {
+  gameState.drohnen.forEach((drone, idx) => {
+    // Bewegung
+    if (drone.allied) {
+      drone.x += drone.speed; // Nach rechts
+    } else {
+      drone.x -= drone.speed; // Nach links
+    }
+
+    // Schießen
+    drone.shootTimer--;
+    if (drone.shootTimer <= 0 && Math.random() > 0.5) {
+      gameState.projectiles.push({
+        x: drone.x,
+        y: drone.y,
+        speed: 5,
+        isFromDrone: true,
+        fromDrone: drone
+      });
+      drone.shootTimer = 60;
+    }
+
+    // Spieler-Schaden prüfen
+    if (checkCollision(drone, player)) {
+      player.health -= 10;
+      if (player.health <= 0) {
+        gameOver();
+      }
+    }
+
+    // Aus Spielfeld entfernt
+    if (drone.x > canvas.width + 100 || drone.x < -100) {
+      gameState.drohnen.splice(idx, 1);
+    }
+  });
+}
+
+function playerShoot() {
+  if (Date.now() - player.lastShot > player.fireRate) {
+    gameState.projectiles.push({
+      x: player.x,
+      y: player.y - 20,
+      speed: 7,
+      isFromDrone: false
+    });
+    player.lastShot = Date.now();
   }
 }
 
-function drawBullet(b) {
-  if (images.bullet.complete && images.bullet.naturalWidth !== 0) {
-    ctx.save();
-    ctx.globalAlpha = 0.9;
-    ctx.filter = b.isEnemy ? 'hue-rotate(0deg)' : 'hue-rotate(180deg)';
-    ctx.drawImage(images.bullet, b.x, b.y, b.width, b.height);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = b.isEnemy ? 'orange' : 'cyan';
-    ctx.fillRect
+function updateProjectiles() {
+  gameState.projectiles.forEach((proj, idx) => {
+    if (proj.isFromDrone) {
+      proj.y += proj.speed;
+      // Treffer Spieler
+      if (checkPointCollision(proj, player)) {
+        player.health -= 15;
+        gameState.projectiles.splice(idx, 1);
+      }
+    } else {
+      proj.y -= proj.speed;
+      // Treffer Drohne
+      gameState.drohnen.forEach((drone, dIdx) => {
+        if (checkPointCollision(proj, drone)) {
+          drone.health -= 25;
+          gameState.projectiles.splice(idx, 1);
+          if (drone.health <= 0) {
+            gameState.score += drone.allied ? 10 : 50;
+            gameState.drohnen.splice(dIdx, 1);
+          }
+        }
+      });
+    }
+
+    if (proj.y < 0 || proj.y > canvas.height) {
+      gameState.projectiles.splice(idx, 1);
+    }
+  });
+}
+
+function checkCollision(rect1, rect2) {
+  return rect1.x - rect1.width / 2 < rect2.x + rect2.width / 2 &&
+         rect1.x + rect1.width / 2 > rect2.x - rect2.width / 2 &&
+         rect1.y - rect1.height / 2 < rect2.y + rect2.height / 2 &&
+         rect1.y + rect1.height / 2 > rect2.y - rect2.height / 2;
+}
+
+function checkPointCollision(point, rect) {
+  return point.x > rect.x - rect.width / 2 && point.x < rect.x + rect.width / 2 &&
+         point.y > rect.y - rect.height / 2 && point.y < rect.y + rect.height / 2;
+}
+
+// === EINGABE ===
+const keys = {};
+let mouseX = canvas.width / 2;
+let mouseY = canvas.height / 2;
+
+document.addEventListener('keydown', (e) => {
+  keys[e.key.toLowerCase()] = true;
+
+  if (e.key.toLowerCase() === 'p') togglePause();
+  if (e.key.toLowerCase() === 'd') cycleDifficulty();
+  if (e.key.toLowerCase() === 'v') cycleVisionMode();
+  if (e.key.toLowerCase() === 's') toggleSoFunk();
+});
+
+document.addEventListener('keyup', (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+document.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouseX = e.clientX - rect.left;
+  mouseY = e.clientY - rect.top;
+});
+
+canvas.addEventListener('click', () => {
+  if (!gameState.isRunning && gameState.isRunning !== false) {
+    showIntroScreen();
+  } else if (!gameState.isRunning) {
+    startGame();
+  }
+});
+
+document.addEventListener('mousedown', () => {
+  if (gameState.isRunning && !gameState.isPaused) {
+    playerShoot();
+  }
+});
+
+function updatePlayerMovement() {
+  if (keys['arrowleft'] || keys['a']) player.x -= player.speed;
+  if (keys['arrowright'] || keys['d']) player.x += player.speed;
+  if (keys['arrowup'] || keys['w']) player.y -= player.speed;
+  if (keys['arrowdown'] || keys['s']) player.y += player.speed;
+
+  // Mausbewegung
+  const dx = mouseX - player.x;
+  const dy = mouseY - player.y;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist > 50) {
+    player.x += (dx / dist) * (player.speed * 0.5);
+    player.y += (dy / dist) * (player.speed * 0.5);
+  }
+
+  // Grenzen
+  player.x = Math.max(player.width / 2, Math.min(canvas.width - player.width / 2, player.x));
+  player.y = Math.max(player.height / 2, Math.min(canvas.height - player.height / 2, player.y));
+}
+
+function togglePause() {
+  if (gameState.isRunning) {
+    gameState.isPaused = !gameState.isPaused;
+  }
+}
+
+function cycleDifficulty() {
+  const difficulties = [DIFFICULTY.EASY, DIFFICULTY.MEDIUM, DIFFICULTY.HARD, DIFFICULTY.EXTREME];
+  const currentIdx = difficulties.indexOf(gameState.difficulty);
+  gameState.difficulty = difficulties[(currentIdx + 1) % difficulties.length];
+}
+
+function cycleVisionMode() {
+  const modes = [VISION_MODES.DAY, VISION_MODES.NIGHT, VISION_MODES.NIGHT_VISION];
+  const currentIdx = modes.indexOf(gameState.visionMode);
+  gameState.visionMode = modes[(currentIdx + 1) % modes.length];
+}
+
+function toggleSoFunk() {
+  gameState.sofunkEnabled = !gameState.sofunkEnabled;
+}
+
+function gameOver() {
+  gameState.isRunning = false;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 48px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('MISSION FAILED', canvas.width / 2, canvas.height / 2 - 50);
+  ctx.font = '24px Arial';
+  ctx.fillText(`Final Score: ${gameState.score}`, canvas.width / 2, canvas.height / 2 + 50);
+  ctx.fillText('Click to restart', canvas.width / 2, canvas.height / 2 + 100);
+}
+
+// === MAIN GAME LOOP ===
+let spawnTimer = 0;
+function gameLoop() {
+  if (!gameState.isRunning) return;
+
+  if (!gameState.isPaused) {
+    // Update
+    updatePlayerMovement();
+    updateDrones();
+    updateProjectiles();
+
+    // Spawning
+    spawnTimer--;
+    if (spawnTimer <= 0) {
+      spawnDrone();
+      spawnTimer = gameState.difficulty.spawnRate;
+    }
+
+    // Level-Up
+    gameState.score += 1;
+    if (gameState.score % 1000 === 0) {
+      gameState.level++;
+      gameState.difficulty.spawnRate *= 0.95;
+      addSoFunkMessage('⬆ LEVEL UP - SCHWIERIGKEIT ERHÖHT');
+    }
+
+    // SoFunk-Update
+    gameState.sofunkMessages.forEach((msg, idx) => {
+      msg.life -= 16;
+      msg.alpha = msg.life / 2000;
+      if (msg.life <= 0) gameState.sofunkMessages.splice(idx, 1);
+    });
+  }
+
+  // Render
+  drawBackground();
+  drawDrohne(gameState.drohnen[0]); // Debug
+  gameState.drohnen.forEach(drawDrohne);
+  drawProjectiles();
+  drawPlayer();
+  drawUI();
+
+  requestAnimationFrame(gameLoop);
+}
+
+// === START ===
+window.addEventListener('load', initGame);

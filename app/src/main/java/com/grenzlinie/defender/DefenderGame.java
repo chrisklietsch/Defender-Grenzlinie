@@ -1,14 +1,19 @@
 package com.grenzlinie.defender;
 
 import android.app.Activity;
+import android.content.res.AssetManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.media.MediaPlayer;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
-import android.view.KeyEvent;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 
@@ -59,23 +64,28 @@ public class DefenderGame extends Activity {
     }
 }
 
-class GameView extends SurfaceView implements SurfaceHolder.Callback {
-    private GameThread gameThread;
+class GameView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
+    private Thread renderThread;
+    private volatile boolean running = false;
     private Game game;
-    private volatile boolean isRunning = false;
+    private AssetManager assets;
+    private Paint paint;
 
     public GameView(Activity activity) {
         super(activity);
+        this.assets = activity.getAssets();
+        this.game = new Game(assets);
+        this.paint = new Paint();
         getHolder().addCallback(this);
-        game = new Game();
+        setFocusable(true);
     }
 
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
-        if (!isRunning) {
-            isRunning = true;
-            gameThread = new GameThread(this, game);
-            gameThread.start();
+        if (!running) {
+            running = true;
+            renderThread = new Thread(this);
+            renderThread.start();
         }
     }
 
@@ -89,561 +99,338 @@ class GameView extends SurfaceView implements SurfaceHolder.Callback {
         stop();
     }
 
-    public void pauseGame() {
-        if (gameThread != null) gameThread.pauseThread();
-    }
+    @Override
+    public void run() {
+        long lastTime = System.currentTimeMillis();
+        while (running) {
+            long now = System.currentTimeMillis();
+            long dt = now - lastTime;
+            lastTime = now;
 
-    public void resumeGame() {
-        if (gameThread != null) gameThread.resumeThread();
-    }
+            game.update(dt);
 
-    public void stop() {
-        isRunning = false;
-        if (gameThread != null) {
+            SurfaceHolder holder = getHolder();
+            Canvas canvas = null;
             try {
-                gameThread.join(2000);
+                canvas = holder.lockCanvas();
+                if (canvas != null) {
+                    canvas.drawColor(Color.BLACK);
+                    game.draw(canvas);
+                }
+            } finally {
+                if (canvas != null) {
+                    holder.unlockCanvasAndPost(canvas);
+                }
+            }
+
+            try {
+                Thread.sleep(16); // ~60 FPS
             } catch (InterruptedException e) {
+                e.printStackTrace();
             }
         }
     }
 
     public void handleTouch(MotionEvent event) {
-        if (game != null) {
-            float x = event.getX();
-            float y = event.getY();
-            int action = event.getAction();
-            if (action == MotionEvent.ACTION_DOWN) {
-                game.handleClick(x, y);
-            } else if (action == MotionEvent.ACTION_MOVE) {
-                game.movePlayer(x, y);
-            }
-        }
+        game.handleTouch((int) event.getX(), (int) event.getY());
     }
 
-    public void handleKey(int keyCode, boolean down) {
-        if (game != null) {
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) game.keyUp = down;
-            else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) game.keyDown = down;
-            else if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) game.keyLeft = down;
-            else if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) game.keyRight = down;
-            else if (keyCode == KeyEvent.KEYCODE_SPACE || keyCode == KeyEvent.KEYCODE_BUTTON_A) game.keyShoot = down;
-            else if (keyCode == KeyEvent.KEYCODE_BACK) game.goBack();
-        }
+    public void handleKey(int keyCode, boolean pressed) {
+        game.handleKey(keyCode, pressed);
     }
 
-    public void draw(Canvas canvas) {
-        if (canvas == null) return;
-        game.draw(canvas);
-    }
-}
-
-class GameThread extends Thread {
-    private GameView gameView;
-    private Game game;
-    private volatile boolean isRunning = false;
-    private volatile boolean isPaused = false;
-    private static final int FPS = 60;
-    private static final int FRAME_TIME = 1000 / FPS;
-
-    public GameThread(GameView view, Game game) {
-        this.gameView = view;
-        this.game = game;
-        this.isRunning = true;
+    public void pauseGame() {
+        game.pause();
     }
 
-    @Override
-    public void run() {
-        SurfaceHolder holder = gameView.getHolder();
-        long lastTime = System.currentTimeMillis();
+    public void resumeGame() {
+        game.resume();
+    }
 
-        while (isRunning) {
-            if (isPaused) {
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                }
-                continue;
-            }
-
-            long now = System.currentTimeMillis();
-            long elapsed = now - lastTime;
-            lastTime = now;
-
-            if (elapsed > 0) {
-                game.update(Math.min(elapsed, FRAME_TIME));
-            }
-
-            Canvas canvas = null;
+    public void stop() {
+        running = false;
+        if (renderThread != null) {
             try {
-                canvas = holder.lockCanvas();
-                if (canvas != null) {
-                    gameView.draw(canvas);
-                }
-            } catch (Exception e) {
-            } finally {
-                if (canvas != null) {
-                    try {
-                        holder.unlockCanvasAndPost(canvas);
-                    } catch (Exception e) {
-                    }
-                }
-            }
-
-            long frameTime = System.currentTimeMillis() - now;
-            if (frameTime < FRAME_TIME) {
-                try {
-                    Thread.sleep(FRAME_TIME - frameTime);
-                } catch (InterruptedException e) {
-                }
+                renderThread.join();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
             }
         }
-    }
-
-    public void pauseThread() {
-        isPaused = true;
-    }
-
-    public void resumeThread() {
-        isPaused = false;
+        game.cleanup();
     }
 }
 
 class Game {
-    private static final int DIFFICULTY_EASY = 1;
-    private static final int DIFFICULTY_NORMAL = 2;
-    private static final int DIFFICULTY_HARD = 3;
-    
-    private static final int BG_NORMAL = 0;
-    private static final int BG_NIGHT = 1;
-    private static final int BG_DAY = 2;
-
-    private int screenWidth = 800;
-    private int screenHeight = 600;
+    private AssetManager assets;
+    private int screenWidth = 800, screenHeight = 600;
+    private int state = 0; // 0=menu, 1=playing
     private Player player;
     private ArrayList<Enemy> enemies;
     private ArrayList<Bullet> bullets;
-    private int bgColor = Color.BLACK;
-    private int bgOverlay = BG_NORMAL;
-    private int difficulty = DIFFICULTY_NORMAL;
-    private long waveTime = 0;
-    private int score = 0;
-    private int lives = 3;
-    private boolean gameOver = false;
-    private long gameOverTime = 0;
-    private int gameState = 0; // 0=menu, 1=settings, 2=playing
-    private int settingsMenu = 0; // 0=difficulty, 1=background
+    private int score = 0, lives = 3;
+    private long spawnTimer = 0;
+    private Bitmap playerImg, droneImg, backgroundImg;
+    private MediaPlayer music;
 
-    public boolean keyUp = false;
-    public boolean keyDown = false;
-    public boolean keyLeft = false;
-    public boolean keyRight = false;
-    public boolean keyShoot = false;
-
-    public Game() {
-        this.player = new Player(400, 550);
-        this.enemies = new ArrayList<>();
-        this.bullets = new ArrayList<>();
-    }
-
-    public void setScreenSize(int w, int h) {
-        this.screenWidth = w;
-        this.screenHeight = h;
-        if (player == null) {
-            player = new Player(w / 2, h - 50);
-        }
-    }
-
-    public void handleClick(float x, float y) {
-        if (gameState == 0) handleMenuClick(x, y);
-        else if (gameState == 1) handleSettingsClick(x, y);
-        else if (gameState == 2 && gameOver) {
-            gameState = 0;
-            reset();
-        }
-    }
-
-    private void handleMenuClick(float x, float y) {
-        int buttonWidth = 200;
-        int buttonHeight = 60;
-        int centerX = screenWidth / 2;
-        int centerY = screenHeight / 2;
-
-        if (x > centerX - buttonWidth/2 && x < centerX + buttonWidth/2 &&
-            y > centerY - 60 && y < centerY) {
-            startGame();
-        } else if (x > centerX - buttonWidth/2 && x < centerX + buttonWidth/2 &&
-                   y > centerY && y < centerY + 60) {
-            gameState = 1;
-        }
-    }
-
-    private void handleSettingsClick(float x, float y) {
-        int buttonWidth = 180;
-        int centerX = screenWidth / 2;
-        int startY = screenHeight / 2 - 100;
-
-        if (x > centerX - buttonWidth/2 && x < centerX + buttonWidth/2) {
-            if (y > startY && y < startY + 50) {
-                difficulty = DIFFICULTY_EASY;
-            } else if (y > startY + 70 && y < startY + 120) {
-                difficulty = DIFFICULTY_NORMAL;
-            } else if (y > startY + 140 && y < startY + 190) {
-                difficulty = DIFFICULTY_HARD;
-            } else if (y > startY + 210 && y < startY + 260) {
-                bgOverlay = BG_NORMAL;
-            } else if (y > startY + 280 && y < startY + 330) {
-                bgOverlay = BG_DAY;
-            } else if (y > startY + 350 && y < startY + 400) {
-                bgOverlay = BG_NIGHT;
-            } else if (y > startY + 420 && y < startY + 470) {
-                gameState = 0;
-            }
-        }
-    }
-
-    public void goBack() {
-        if (gameState == 1) gameState = 0;
-        else if (gameState == 2 && gameOver) {
-            gameState = 0;
-            reset();
-        }
-    }
-
-    private void startGame() {
-        gameState = 2;
+    public Game(AssetManager assets) {
+        this.assets = assets;
+        loadAssets();
         reset();
     }
 
-    public void movePlayer(float x, float y) {
-        if (player != null && gameState == 2 && !gameOver) {
-            player.x = Math.max(20, Math.min(x, screenWidth - 20));
-            player.y = Math.max(20, Math.min(y, screenHeight - 20));
+    private void loadAssets() {
+        try {
+            playerImg = BitmapFactory.decodeStream(assets.open("images/player.png"));
+            droneImg = BitmapFactory.decodeStream(assets.open("images/enemy.png"));
+            backgroundImg = BitmapFactory.decodeStream(assets.open("images/background.png"));
+            
+            music = new MediaPlayer();
+            music.setDataSource(assets.openFd("sounds/musik.mp3"));
+            music.prepare();
+            music.setLooping(true);
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 
-    public void update(long deltaMs) {
-        if (gameState != 2) return;
+    private void reset() {
+        player = new Player(100, screenHeight / 2, playerImg);
+        enemies = new ArrayList<>();
+        bullets = new ArrayList<>();
+        score = 0;
+        lives = 3;
+        spawnTimer = 0;
+        state = 0;
+    }
 
-        if (gameOver) {
-            if (System.currentTimeMillis() - gameOverTime > 3000) {
-                gameState = 0;
-                reset();
+    public void setScreenSize(int w, int h) {
+        screenWidth = w;
+        screenHeight = h;
+    }
+
+    public void update(long dt) {
+        if (state == 0) {
+            // Menu state
+            if (spawnTimer++ > 100) {
+                state = 1; // Auto-start after 1.6 seconds
+                if (music != null) music.start();
             }
-            return;
-        }
+        } else if (state == 1) {
+            // Playing state
+            player.update(screenWidth, screenHeight);
 
-        float delta = deltaMs / 1000.0f;
-        
-        if (player == null) return;
+            spawnTimer++;
+            if (spawnTimer % 60 == 0) {
+                enemies.add(new Enemy(screenWidth, (int) (Math.random() * (screenHeight - 60)), droneImg));
+            }
 
-        if (keyLeft) player.x -= 400 * delta;
-        if (keyRight) player.x += 400 * delta;
-        if (keyUp) player.y -= 400 * delta;
-        if (keyDown) player.y += 400 * delta;
+            for (Enemy e : enemies) {
+                e.update();
+            }
 
-        player.x = Math.max(20, Math.min(player.x, screenWidth - 20));
-        player.y = Math.max(20, Math.min(player.y, screenHeight - 20));
+            for (Iterator<Bullet> it = bullets.iterator(); it.hasNext(); ) {
+                Bullet b = it.next();
+                b.update();
+                if (b.x < 0 || b.x > screenWidth) it.remove();
+            }
 
-        if (keyShoot) {
-            player.shoot(bullets, screenWidth, screenHeight);
-        }
-
-        waveTime += deltaMs;
-        int interval = (difficulty == DIFFICULTY_HARD) ? 600 : (difficulty == DIFFICULTY_EASY) ? 1500 : 1000;
-        if (waveTime > interval) {
-            spawnEnemy();
-            waveTime = 0;
-        }
-
-        for (Bullet b : bullets) {
-            b.update(delta);
-        }
-
-        for (Enemy e : enemies) {
-            e.update(delta, screenWidth, screenHeight);
-        }
-
-        Iterator<Bullet> bIter = bullets.iterator();
-        while (bIter.hasNext()) {
-            Bullet b = bIter.next();
-            if (b.y < 0) {
-                bIter.remove();
-            } else {
-                Iterator<Enemy> eIter = enemies.iterator();
-                while (eIter.hasNext()) {
-                    Enemy e = eIter.next();
-                    if (b.hits(e)) {
-                        eIter.remove();
-                        bIter.remove();
-                        score += (difficulty == DIFFICULTY_HARD) ? 30 : (difficulty == DIFFICULTY_EASY) ? 10 : 20;
+            // Collision detection
+            for (Iterator<Enemy> it = enemies.iterator(); it.hasNext(); ) {
+                Enemy e = it.next();
+                for (Bullet b : bullets) {
+                    if (e.collidesWith(b)) {
+                        it.remove();
+                        score += 10;
                         break;
                     }
                 }
-            }
-        }
-
-        Iterator<Enemy> eIter = enemies.iterator();
-        while (eIter.hasNext()) {
-            Enemy e = eIter.next();
-            if (e.hits(player)) {
-                eIter.remove();
-                lives--;
-                if (lives < 0) {
-                    gameOver = true;
-                    gameOverTime = System.currentTimeMillis();
-                }
-            } else if (e.y > screenHeight) {
-                eIter.remove();
-                lives--;
-                if (lives < 0) {
-                    gameOver = true;
-                    gameOverTime = System.currentTimeMillis();
+                if (e.x < 0) {
+                    it.remove();
+                    lives--;
                 }
             }
+
+            if (lives <= 0) {
+                state = 0;
+                reset();
+            }
         }
-    }
-
-    private void spawnEnemy() {
-        int x = (int) (Math.random() * (screenWidth - 40) + 20);
-        int y = 20;
-        enemies.add(new Enemy(x, y, difficulty));
-    }
-
-    public void reset() {
-        player = new Player(screenWidth / 2, screenHeight - 50);
-        enemies.clear();
-        bullets.clear();
-        score = 0;
-        lives = 3;
-        gameOver = false;
-        waveTime = 0;
-    }
-
-    private int getOverlayColor() {
-        if (bgOverlay == BG_NIGHT) return Color.argb(80, 0, 0, 100);
-        if (bgOverlay == BG_DAY) return Color.argb(60, 255, 200, 0);
-        return Color.TRANSPARENT;
     }
 
     public void draw(Canvas canvas) {
-        canvas.drawColor(Color.BLACK);
-        
-        Paint paint = new Paint();
-        paint.setAntiAlias(true);
-
-        if (gameState == 0) {
-            drawMenu(canvas, paint);
-        } else if (gameState == 1) {
-            drawSettings(canvas, paint);
+        // Draw background
+        if (backgroundImg != null) {
+            canvas.drawBitmap(backgroundImg, 0, 0, null);
         } else {
-            drawGame(canvas, paint);
+            canvas.drawColor(Color.BLACK);
         }
-    }
 
-    private void drawMenu(Canvas canvas, Paint paint) {
-        int centerX = screenWidth / 2;
-        int centerY = screenHeight / 2;
-
-        paint.setColor(Color.GREEN);
-        paint.setTextSize(64);
-        canvas.drawText("DEFENDER", centerX - 180, centerY - 150, paint);
-        canvas.drawText("GRENZLINIE", centerX - 200, centerY - 70, paint);
-
-        int buttonWidth = 200;
-        int buttonHeight = 60;
-
-        paint.setColor(Color.BLUE);
-        canvas.drawRect(centerX - buttonWidth/2, centerY - 60, centerX + buttonWidth/2, centerY, paint);
+        Paint paint = new Paint();
         paint.setColor(Color.WHITE);
         paint.setTextSize(32);
-        canvas.drawText("START", centerX - 50, centerY - 20, paint);
 
-        paint.setColor(Color.CYAN);
-        canvas.drawRect(centerX - buttonWidth/2, centerY, centerX + buttonWidth/2, centerY + 60, paint);
-        paint.setColor(Color.BLACK);
-        canvas.drawText("SETTINGS", centerX - 70, centerY + 40, paint);
-    }
-
-    private void drawSettings(Canvas canvas, Paint paint) {
-        int centerX = screenWidth / 2;
-        int startY = screenHeight / 2 - 100;
-        
-        paint.setColor(Color.GREEN);
-        paint.setTextSize(48);
-        canvas.drawText("SETTINGS", centerX - 140, startY - 30, paint);
-
-        paint.setTextSize(32);
-        paint.setColor(Color.YELLOW);
-        canvas.drawText("DIFFICULTY:", 30, startY + 30, paint);
-
-        String[] difNames = {"EASY", "NORMAL", "HARD"};
-        int[] difs = {DIFFICULTY_EASY, DIFFICULTY_NORMAL, DIFFICULTY_HARD};
-        
-        for (int i = 0; i < 3; i++) {
-            int y = startY + 50 + i * 70;
-            paint.setColor((difficulty == difs[i]) ? Color.GREEN : Color.WHITE);
-            canvas.drawRect(centerX - 90, y, centerX + 90, y + 50, paint);
-            paint.setColor(Color.BLACK);
-            paint.setTextSize(28);
-            canvas.drawText(difNames[i], centerX - 50, y + 35, paint);
-        }
-
-        paint.setColor(Color.YELLOW);
-        paint.setTextSize(32);
-        canvas.drawText("BACKGROUND:", 30, startY + 240, paint);
-
-        String[] bgNames = {"NORMAL", "DAY", "NIGHT"};
-        int[] bgVals = {BG_NORMAL, BG_DAY, BG_NIGHT};
-        int[] bgColors = {Color.BLACK, Color.argb(60, 255, 200, 0), Color.argb(80, 0, 0, 100)};
-        
-        for (int i = 0; i < 3; i++) {
-            int y = startY + 260 + i * 70;
-            paint.setColor((bgOverlay == bgVals[i]) ? Color.GREEN : Color.GRAY);
-            canvas.drawRect(centerX - 90, y, centerX + 90, y + 50, paint);
-            paint.setColor(bgColors[i]);
-            canvas.drawRect(centerX - 85, y + 5, centerX + 85, y + 45, paint);
-            paint.setColor(Color.WHITE);
-            paint.setTextSize(24);
-            canvas.drawText(bgNames[i], centerX - 50, y + 32, paint);
-        }
-
-        paint.setColor(Color.RED);
-        canvas.drawRect(centerX - 90, startY + 490, centerX + 90, startY + 540, paint);
-        paint.setColor(Color.WHITE);
-        paint.setTextSize(28);
-        canvas.drawText("BACK", centerX - 40, startY + 525, paint);
-    }
-
-    private void drawGame(Canvas canvas, Paint paint) {
-        canvas.drawColor(Color.BLACK);
-        int overlayColor = getOverlayColor();
-        if (overlayColor != Color.TRANSPARENT) {
-            canvas.drawColor(overlayColor);
-        }
-
-        paint.setColor(Color.GREEN);
-        paint.setTextSize(32);
-        canvas.drawText("DEFENDER GRENZLINIE", 20, 40, paint);
-        canvas.drawText("Score: " + score, 20, 80, paint);
-        canvas.drawText("Lives: " + lives, screenWidth - 200, 80, paint);
-        
-        String diffStr = (difficulty == DIFFICULTY_HARD) ? "HARD" : (difficulty == DIFFICULTY_EASY) ? "EASY" : "NORMAL";
-        canvas.drawText("Diff: " + diffStr, screenWidth / 2 - 80, 80, paint);
-
-        if (player != null) {
+        if (state == 0) {
+            // Menu
+            canvas.drawText("DEFENDER GRENZLINIE", 200, 150, paint);
+            canvas.drawText("TOUCH TO START", 250, 300, paint);
+        } else {
+            // Game
             player.draw(canvas);
-        }
+            for (Enemy e : enemies) {
+                e.draw(canvas);
+            }
+            for (Bullet b : bullets) {
+                b.draw(canvas);
+            }
 
-        for (Enemy e : enemies) {
-            e.draw(canvas);
+            paint.setTextSize(24);
+            canvas.drawText("Score: " + score, 20, 50, paint);
+            canvas.drawText("Lives: " + lives, 20, 100, paint);
         }
+    }
 
-        for (Bullet b : bullets) {
-            b.draw(canvas);
+    public void handleTouch(int x, int y) {
+        if (state == 0) {
+            state = 1;
+            if (music != null && !music.isPlaying()) music.start();
+        } else {
+            player.touchAt(x, screenHeight);
         }
+    }
 
-        if (gameOver) {
-            paint.setColor(Color.RED);
-            paint.setTextSize(80);
-            paint.setStyle(Paint.Style.FILL);
-            canvas.drawText("GAME OVER", screenWidth / 2 - 240, screenHeight / 2 - 100, paint);
-            
-            paint.setTextSize(40);
-            paint.setColor(Color.YELLOW);
-            canvas.drawText("Score: " + score, screenWidth / 2 - 120, screenHeight / 2 + 50, paint);
-            canvas.drawText("Restart in 3s...", screenWidth / 2 - 160, screenHeight / 2 + 150, paint);
+    public void handleKey(int keyCode, boolean pressed) {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            player.moveUp(pressed);
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            player.moveDown(pressed);
+        } else if (keyCode == KeyEvent.KEYCODE_SPACE) {
+            if (pressed) player.shoot(bullets);
         }
+    }
+
+    public void pause() {
+        if (music != null && music.isPlaying()) music.pause();
+    }
+
+    public void resume() {
+        if (music != null && !music.isPlaying() && state == 1) music.start();
+    }
+
+    public void cleanup() {
+        if (music != null) {
+            music.stop();
+            music.release();
+        }
+        if (playerImg != null) playerImg.recycle();
+        if (droneImg != null) droneImg.recycle();
+        if (backgroundImg != null) backgroundImg.recycle();
     }
 }
 
 class Player {
-    public float x, y;
-    private static final int SIZE = 15;
-    private long lastShootTime = 0;
-    private static final int SHOOT_COOLDOWN = 200;
+    int x, y, width = 50, height = 50, speed = 6;
+    private Bitmap img;
+    private boolean movingLeft = false, movingRight = false;
 
-    public Player(float x, float y) {
+    public Player(int x, int y, Bitmap img) {
         this.x = x;
         this.y = y;
+        this.img = img;
     }
 
-    public void shoot(ArrayList<Bullet> bullets, int screenWidth, int screenHeight) {
-        long now = System.currentTimeMillis();
-        if (now - lastShootTime > SHOOT_COOLDOWN) {
-            bullets.add(new Bullet(x, y));
-            lastShootTime = now;
-        }
+    public void update(int screenW, int screenH) {
+        if (movingLeft && x > 0) x -= speed;
+        if (movingRight && x < screenW - width) x += speed;
     }
 
     public void draw(Canvas canvas) {
-        Paint paint = new Paint();
-        paint.setColor(Color.WHITE);
-        paint.setStyle(Paint.Style.FILL);
-        canvas.drawCircle(x, y, SIZE, paint);
-        paint.setColor(Color.CYAN);
-        paint.setStrokeWidth(2);
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawCircle(x, y, SIZE + 5, paint);
+        if (img != null) {
+            canvas.drawBitmap(img, x, y, null);
+        } else {
+            Paint p = new Paint();
+            p.setColor(Color.GREEN);
+            canvas.drawRect(x, y, x + width, y + height, p);
+        }
+    }
+
+    public void moveUp(boolean pressed) {
+        movingLeft = pressed;
+    }
+
+    public void moveDown(boolean pressed) {
+        movingRight = pressed;
+    }
+
+    public void shoot(ArrayList<Bullet> bullets) {
+        bullets.add(new Bullet(x + width, y + height / 2, -8, null)); // -8 = nach oben
+    }
+
+    public void touchAt(int x, int screenH) {
+        if (x < screenH / 2) {
+            y = x;
+        }
+    }
+
+    public boolean collidesWith(Enemy e) {
+        return !(x + width < e.x || x > e.x + e.width || y + height < e.y || y > e.y + e.height);
     }
 }
 
 class Enemy {
-    public float x, y;
-    private static final int SIZE = 12;
-    private float speed;
+    int x, y, width = 30, height = 30, speed = 3;
+    private Bitmap img;
 
-    public Enemy(float x, float y, int difficulty) {
+    public Enemy(int x, int y, Bitmap img) {
         this.x = x;
         this.y = y;
-        this.speed = (difficulty == 3) ? 150 : (difficulty == 1) ? 80 : 120;
+        this.img = img;
     }
 
-    public void update(float delta, int screenWidth, int screenHeight) {
-        y += speed * delta;
+    public void update() {
+        x -= speed;
     }
 
     public void draw(Canvas canvas) {
-        Paint paint = new Paint();
-        paint.setColor(Color.RED);
-        paint.setStyle(Paint.Style.FILL);
-        canvas.drawCircle(x, y, SIZE, paint);
-        paint.setColor(Color.YELLOW);
-        paint.setStrokeWidth(2);
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawCircle(x, y, SIZE + 3, paint);
+        if (img != null) {
+            // Bitmap um -90 Grad drehen (nach links)
+            android.graphics.Matrix matrix = new android.graphics.Matrix();
+            matrix.postRotate(-90);
+            Bitmap rotated = Bitmap.createBitmap(img, 0, 0, img.getWidth(), img.getHeight(), matrix, true);
+            canvas.drawBitmap(rotated, x, y, null);
+        } else {
+            Paint p = new Paint();
+            p.setColor(Color.RED);
+            canvas.drawRect(x, y, x + width, y + height, p);
+        }
     }
 
-    public boolean hits(Player p) {
-        float dx = x - p.x;
-        float dy = y - p.y;
-        return Math.sqrt(dx * dx + dy * dy) < (SIZE + 15);
+    public boolean collidesWith(Bullet b) {
+        return !(x + width < b.x || x > b.x + b.width || y + height < b.y || y > b.y + b.height);
     }
 }
 
 class Bullet {
-    public float x, y;
-    private static final int SIZE = 4;
-    private static final int SPEED = 500;
+    int x, y, width = 15, height = 10, speed = 8;
+    private Bitmap img;
 
-    public Bullet(float x, float y) {
+    public Bullet(int x, int y, int speed, Bitmap img) {
         this.x = x;
         this.y = y;
+        this.speed = speed;
+        this.img = img;
     }
 
-    public void update(float delta) {
-        y -= SPEED * delta;
+    public void update() {
+        x += speed;
     }
 
     public void draw(Canvas canvas) {
-        Paint paint = new Paint();
-        paint.setColor(Color.YELLOW);
-        paint.setStyle(Paint.Style.FILL);
-        canvas.drawCircle(x, y, SIZE, paint);
-    }
-
-    public boolean hits(Enemy e) {
-        float dx = x - e.x;
-        float dy = y - e.y;
-        return Math.sqrt(dx * dx + dy * dy) < (SIZE + 12);
+        if (img != null) {
+            canvas.drawBitmap(img, x, y, null);
+        } else {
+            Paint p = new Paint();
+            p.setColor(Color.YELLOW);
+            canvas.drawRect(x, y, x + width, y + height, p);
+        }
     }
 }

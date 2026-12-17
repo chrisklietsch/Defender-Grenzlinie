@@ -2,214 +2,411 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Defender: Grenzlinie</title>
-  <link rel="stylesheet" href="style-enhanced.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎮 DEFENDER: GRENZLINIE - Pro Edition</title>
+  <link rel="stylesheet" href="style-pro.css">
 </head>
 <body>
-  <div id="container">
-    <!-- Game Canvas -->
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- Settings Panel -->
-    <div id="settingsPanel" class="panel">
-      <div class="panel-header">
-        <h1>⚙️ EINSTELLUNGEN</h1>
-        <button class="close-btn" onclick="closeSettings()">✕</button>
-      </div>
+  <div class="main-container">
+    <!-- INTRO SCREEN -->
+    <div id="introScreen" class="intro-screen">
+      <div class="stars-bg"></div>
       
-      <div class="settings-content">
-        <div class="setting-group">
-          <label>🎮 Schwierigkeitsgrad:</label>
-          <div class="difficulty-buttons">
-            <button class="diff-btn" data-difficulty="easy">EINFACH</button>
-            <button class="diff-btn" data-difficulty="normal">NORMAL</button>
-            <button class="diff-btn" data-difficulty="hard">SCHWER</button>
-            <button class="diff-btn" data-difficulty="extreme">EXTREM</button>
-          </div>
-        </div>
-
-        <div class="setting-group">
-          <label>🌅 Tageszeit:</label>
-          <div class="time-buttons">
-            <button class="time-btn" data-time="day">TAG</button>
-            <button class="time-btn" data-time="night">NACHT</button>
-            <button class="time-btn" data-time="auto">AUTO</button>
-          </div>
-        </div>
-
-        <div class="setting-group">
-          <label>🔊 Lautstärke:</label>
-          <input type="range" id="volumeSlider" min="0" max="100" value="70" class="slider">
-          <span id="volumeValue">70%</span>
-        </div>
-
-        <div class="setting-group">
-          <label>🌈 Effekte:</label>
-          <div class="toggle-switch">
-            <input type="checkbox" id="effectsToggle" checked>
-            <label for="effectsToggle" class="toggle-label">Visuelle Effekte</label>
-          </div>
-        </div>
-
-        <div class="setting-group">
-          <label>📱 Steuerung:</label>
-          <div class="control-info">
-            <p>🖱️ Maus: Pfeiltasten / WASD</p>
-            <p>📱 Touch: Wischen</p>
-            <p>🎮 Gamepad: Analogstick</p>
-            <p>🔫 Schießen: Leertaste / Click / Button A</p>
+      <!-- STAR WARS CRAWL -->
+      <div class="crawl-container">
+        <div class="crawl-perspective">
+          <div class="crawl">
+            <div class="crawl-title">DEFENDER: GRENZLINIE</div>
+            <div class="crawl-text">
+              <p>Das Jahr 2026. Die Europäische Union steht unter Feuer.</p>
+              <p style="margin-top: 40px;">Du bist Pilot einer hochmodernen Verteidigungsdrohne, stationiert an der Ostgrenze Europas.</p>
+              <p style="margin-top: 40px;">Feindselige Kräfte - russische und alliierte Bomber - greifen die Grenzlinien an.</p>
+              <p style="margin-top: 40px;">Du bist die letzte Verteidigungslinie.</p>
+              <p style="margin-top: 40px; font-size: 24px; font-weight: bold; color: #ff0;">MISSION: GRENZLINIE HALTEN!</p>
+            </div>
           </div>
         </div>
       </div>
 
-      <button class="btn-primary" onclick="closeSettings()">ZURÜCK</button>
+      <div class="intro-controls">
+        <p>Drücke ENTER oder klicke zum Fortfahren...</p>
+      </div>
     </div>
 
-    <!-- Game Over Panel -->
-    <div id="gameOverPanel" class="panel panel-game-over">
-      <div class="panel-header">
-        <h1 id="gameOverTitle">SPIEL VORBEI</h1>
+    <!-- SETTINGS SCREEN -->
+    <div id="settingsScreen" class="settings-screen" style="display: none;">
+      <div class="settings-header">
+        <h1>⚙️ SPIELEINSTELLUNGEN ⚙️</h1>
+        <p>Konfiguriere dein Spielerlebnis</p>
       </div>
-      
-      <div class="game-over-content">
-        <div class="score-display">
-          <h2>PUNKTE</h2>
-          <p id="finalScore">0</p>
+
+      <div class="settings-container">
+        <!-- DIFFICULTY SECTION -->
+        <div class="settings-section">
+          <h2>🎯 SCHWIERIGKEITSSTUFE</h2>
+          <div class="difficulty-grid">
+            <div class="difficulty-card" data-difficulty="easy">
+              <div class="difficulty-icon">🌱</div>
+              <h3>LEICHT</h3>
+              <ul>
+                <li>✓ Weniger Feinde</li>
+                <li>✓ Langsame Feinde</li>
+                <li>✓ Viel Zeit</li>
+                <li>✓ 5 Bomben</li>
+                <li>✓ 5 Leben</li>
+              </ul>
+              <p class="difficulty-desc">Perfekt zum Trainieren</p>
+            </div>
+
+            <div class="difficulty-card" data-difficulty="normal">
+              <div class="difficulty-icon">⚔️</div>
+              <h3>NORMAL</h3>
+              <ul>
+                <li>✓ Mittlere Schwierigkeit</li>
+                <li>✓ Balance</li>
+                <li>✓ Spannend</li>
+                <li>✓ 3 Bomben</li>
+                <li>✓ 3 Leben</li>
+              </ul>
+              <p class="difficulty-desc">Empfohlen für alle</p>
+            </div>
+
+            <div class="difficulty-card" data-difficulty="hard">
+              <div class="difficulty-icon">🔥</div>
+              <h3>SCHWER</h3>
+              <ul>
+                <li>✓ Viele Feinde</li>
+                <li>✓ Schnell & Stark</li>
+                <li>✓ Boss früher</li>
+                <li>✓ 2 Bomben</li>
+                <li>✓ 2 Leben</li>
+              </ul>
+              <p class="difficulty-desc">Für Profis</p>
+            </div>
+
+            <div class="difficulty-card" data-difficulty="extreme">
+              <div class="difficulty-icon">💀</div>
+              <h3>EXTREM</h3>
+              <ul>
+                <li>✓ Höllenfeuer!</li>
+                <li>✓ Unbarmherzig</li>
+                <li>✓ Nonstop Action</li>
+                <li>✓ 1 Bombe</li>
+                <li>✓ 1 Leben</li>
+              </ul>
+              <p class="difficulty-desc">Nur für die Besten</p>
+            </div>
+          </div>
         </div>
-        <div class="stats-display">
-          <p>Level: <span id="finalLevel">1</span></p>
-          <p>Gegner besiegt: <span id="finalEnemies">0</span></p>
-          <p>Zeit: <span id="finalTime">0:00</span></p>
+
+        <!-- VISION MODE SECTION -->
+        <div class="settings-section">
+          <h2>👁️ VISION-MODUS (Tag/Nacht)</h2>
+          <div class="vision-grid">
+            <div class="vision-card" data-vision="day-only">
+              <div class="vision-icon">☀️</div>
+              <h3>NUR TAG</h3>
+              <p>Nur heller Tag - perfekt zum Trainieren</p>
+            </div>
+
+            <div class="vision-card" data-vision="mixed">
+              <div class="vision-icon">🌓</div>
+              <h3>TAG & NACHT</h3>
+              <p>Wechsel zwischen Tag und Nacht (Standard)</p>
+            </div>
+
+            <div class="vision-card" data-vision="night-only">
+              <div class="vision-icon">🌙</div>
+              <h3>NUR NACHT</h3>
+              <p>Nur Nacht - maximale Schwierigkeit</p>
+            </div>
+
+            <div class="vision-card" data-vision="nightvision">
+              <div class="vision-icon">🟢</div>
+              <h3>NACHTSICHT</h3>
+              <p>Nacht mit grünem Nachtsicht-Effekt</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- AUDIO SECTION -->
+        <div class="settings-section">
+          <h2>🔊 AUDIO</h2>
+          <div class="audio-controls">
+            <label>
+              <input type="checkbox" id="musicToggle" checked>
+              🎵 Musik (Hintergrund)
+            </label>
+            <label>
+              <input type="checkbox" id="soundsToggle" checked>
+              🔊 Sound-Effekte
+            </label>
+            <label>
+              <input type="checkbox" id="sofunkToggle" checked>
+              📡 SOFUNK Ankündigungen
+            </label>
+          </div>
+        </div>
+
+        <!-- DISPLAY SECTION -->
+        <div class="settings-section">
+          <h2>🎨 ANZEIGE</h2>
+          <div class="display-controls">
+            <label>
+              <input type="checkbox" id="particlesToggle" checked>
+              💥 Partikel-Effekte
+            </label>
+            <label>
+              <input type="checkbox" id="radarToggle" checked>
+              📡 Radar-Anzeige
+            </label>
+            <label>
+              <input type="checkbox" id="gridToggle" checked>
+              🔲 Raster-Hintergrund
+            </label>
+          </div>
         </div>
       </div>
 
+      <div class="settings-footer">
+        <button id="confirmSettingsButton" class="btn btn-start">
+          <span class="btn-icon">✓</span>
+          <span class="btn-text">EINSTELLUNGEN SPEICHERN</span>
+        </button>
+        <button id="backFromSettingsButton" class="btn btn-quit">
+          <span class="btn-icon">←</span>
+          <span class="btn-text">ZURÜCK</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BRIEFING SCREEN -->
+    <div id="briefingScreen" class="briefing-screen" style="display: none;">
+      <div class="briefing-header">
+        <h1>⚔️ OPERATIVE BRIEFING ⚔️</h1>
+        <p>Mission: GRENZVERTEIDIGUNG</p>
+      </div>
+
+      <div class="briefing-content">
+        <div class="briefing-section">
+          <h2>🎯 MISSIONSÜBERSICHT</h2>
+          <p>Du pilotierst einen autonomen Verteidigungsfighter an der EU-Außengrenze.</p>
+          <p>Deine Aufgabe: Zerstöre alle feindlichen Drohnen und Bomber, bevor sie die Grenzlinie durchbrechen.</p>
+          <p>Halte die Grenzlinie so lange wie möglich!</p>
+        </div>
+
+        <div class="briefing-section">
+          <h2>👾 FEINDLICHE ZIELE</h2>
+          <div class="target-grid">
+            <div class="target-item">
+              <span class="target-icon">🚁</span>
+              <div>
+                <p><strong>DROHNEN</strong></p>
+                <p>15 Punkte | Schnell | Häufig</p>
+              </div>
+            </div>
+            <div class="target-item">
+              <span class="target-icon">🛩️</span>
+              <div>
+                <p><strong>BOMBER</strong></p>
+                <p>100 Punkte | Langsam | Stark</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="briefing-section">
+          <h2>⚙️ VERFÜGBARE WAFFEN</h2>
+          <div class="weapons-grid">
+            <div class="weapon-item">
+              <span class="weapon-icon">🔫</span>
+              <p><strong>SCHUSS-KANONE</strong><br/>Unbegrenzte Munition</p>
+            </div>
+            <div class="weapon-item">
+              <span class="weapon-icon">💣</span>
+              <p><strong>NOTFALL-BOMBE</strong><br/>Zerstört alle Feinde</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="briefing-button-group">
+          <button id="continueButton" class="btn btn-start">
+            <span class="btn-icon">➜</span>
+            <span class="btn-text">ZUR STEUERUNG</span>
+          </button>
+          <button id="backToBriefingButton" class="btn btn-quit">
+            <span class="btn-icon">←</span>
+            <span class="btn-text">ZU EINSTELLUNGEN</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS SCREEN -->
+    <div id="controlsScreen" class="controls-screen" style="display: none;">
+      <div class="controls-header">
+        <h1>🎮 STEUERUNGSOPTIONEN 🎮</h1>
+        <p>Wähle dein Eingabegerät</p>
+      </div>
+
+      <div class="controls-container">
+        <!-- KEYBOARD -->
+        <div class="control-method">
+          <h2>⌨️ TASTATUR</h2>
+          <div class="control-layout">
+            <div class="key-group">
+              <div class="key-display">↑</div>
+              <span>Nach Oben</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">↓</div>
+              <span>Nach Unten</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">SPACE</div>
+              <span>Schießen</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">B</div>
+              <span>Bombe</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">P</div>
+              <span>Pause</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MOUSE -->
+        <div class="control-method">
+          <h2>🖱️ MAUS</h2>
+          <div class="control-layout">
+            <div class="mouse-display">
+              <div class="mouse-icon">🖱️</div>
+              <p>Vertikal-Position = Flugposition</p>
+            </div>
+            <div class="key-group">
+              <div class="key-display">LINKS</div>
+              <span>Schießen</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">RECHTS</div>
+              <span>Bombe</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GAMEPAD -->
+        <div class="control-method">
+          <h2>🎮 GAMEPAD / CONTROLLER</h2>
+          <div class="control-layout">
+            <div class="key-group">
+              <div class="key-display">↑↓</div>
+              <span>Analogstick / Dpad</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">🔴 / 🔵</div>
+              <span>Schießen</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">🟡 / 🟢</div>
+              <span>Bombe</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">START</div>
+              <span>Pause</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- FERNBEDIENUNG / SMARTTV -->
+        <div class="control-method">
+          <h2>📺 FERNBEDIENUNG (SmartTV)</h2>
+          <div class="control-layout">
+            <div class="key-group">
+              <div class="key-display">▲ ▼</div>
+              <span>Navigationstasten</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">OK</div>
+              <span>Schießen</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">ROT</div>
+              <span>Bombe</span>
+            </div>
+            <div class="key-group">
+              <div class="key-display">MENÜ</div>
+              <span>Pause</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-footer">
+        <button id="startGameButton" class="btn btn-start">
+          <span class="btn-icon">▶</span>
+          <span class="btn-text">SPIEL STARTEN</span>
+        </button>
+        <button id="backFromControlsButton" class="btn btn-quit">
+          <span class="btn-icon">←</span>
+          <span class="btn-text">ZURÜCK</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="game-header" id="gameHeader" style="display: none;">
+      <div class="header-content">
+        <h1>⚔️ DEFENDER: GRENZLINIE ⚔️</h1>
+        <p class="tagline">EU-Grenzverteidigung in Echtzeit</p>
+      </div>
+    </header>
+
+    <!-- GAME AREA -->
+    <div id="gameContainer" class="game-container" style="display: none;">
+      <div class="radar-display" id="radarDisplay">
+        <div class="radar-circle"></div>
+        <div class="radar-ping"></div>
+      </div>
+      <canvas id="gameCanvas" width="800" height="600"></canvas>
+      
+      <!-- STATUS PANEL -->
+      <div class="status-panel">
+        <div class="status-item">
+          <span class="status-label">💥 SCORE</span>
+          <span id="scoreDisplay" class="status-value">0</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">❤️ LEBEN</span>
+          <span id="livesDisplay" class="status-value">3</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">⏱️ STATUS</span>
+          <span id="statusDisplay" class="status-value">☀️ TAG</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls-section" id="gameControls" style="display: none;">
       <div class="button-group">
-        <button class="btn-primary" onclick="startGame()">ERNEUT SPIELEN</button>
-        <button class="btn-secondary" onclick="showMenu()">MENÜ</button>
-      </div>
-    </div>
-
-    <!-- Main Menu -->
-    <div id="menuPanel" class="panel panel-menu">
-      <div class="menu-header">
-        <h1 class="game-title">⚔️ DEFENDER</h1>
-        <p class="game-subtitle">Grenzlinie</p>
-      </div>
-
-      <div class="menu-content">
-        <button class="btn-primary btn-large" onclick="startGame()">SPIEL STARTEN</button>
-        <button class="btn-secondary btn-large" onclick="showSettings()">EINSTELLUNGEN</button>
-        <button class="btn-secondary btn-large" onclick="showHighscores()">BESTENLISTE</button>
-        <button class="btn-tertiary btn-large" onclick="showAbout()">ÜBER</button>
-      </div>
-
-      <div class="menu-footer">
-        <p>v1.0 - Defender Grenzlinie</p>
-      </div>
-    </div>
-
-    <!-- Highscores Panel -->
-    <div id="highscoresPanel" class="panel">
-      <div class="panel-header">
-        <h1>🏆 BESTENLISTE</h1>
-        <button class="close-btn" onclick="showMenu()">✕</button>
-      </div>
-      
-      <div id="highscoresList" class="highscores-list">
-        <p class="loading">Laden...</p>
-      </div>
-
-      <button class="btn-primary" onclick="showMenu()">ZURÜCK</button>
-    </div>
-
-    <!-- About Panel -->
-    <div id="aboutPanel" class="panel">
-      <div class="panel-header">
-        <h1>ℹ️ ÜBER</h1>
-        <button class="close-btn" onclick="showMenu()">✕</button>
-      </div>
-      
-      <div class="about-content">
-        <h2>Defender: Grenzlinie</h2>
-        <p>Ein klassisches Arcade-Spiel im modernen Gewand.</p>
-        <p><strong>Features:</strong></p>
-        <ul>
-          <li>Verschiedene Schwierigkeitsgrade</li>
-          <li>Tag/Nacht-Modus</li>
-          <li>Vollständige Mobile-Unterstützung</li>
-          <li>Gamepad & Fernbedienung kompatibel</li>
-          <li>Echtzeit-Sound & Effekte</li>
-        </ul>
-      </div>
-
-      <button class="btn-primary" onclick="showMenu()">ZURÜCK</button>
-    </div>
-
-    <!-- HUD (In-Game) -->
-    <div id="hud" class="hud">
-      <div class="hud-left">
-        <div class="stat-box">
-          <span class="label">PUNKTE</span>
-          <span class="value" id="scoreDisplay">0</span>
-        </div>
-        <div class="stat-box">
-          <span class="label">LEBEN</span>
-          <span class="value" id="livesDisplay">3</span>
-        </div>
-      </div>
-
-      <div class="hud-center">
-        <div class="stat-box">
-          <span class="label">LEVEL</span>
-          <span class="value" id="levelDisplay">1</span>
-        </div>
-      </div>
-
-      <div class="hud-right">
-        <div class="stat-box">
-          <span class="label">BOMBEN</span>
-          <span class="value" id="bombsDisplay">1</span>
-        </div>
-        <div class="stat-box">
-          <span class="label">SCHILD</span>
-          <span class="value shield-status" id="shieldDisplay">AUS</span>
-        </div>
-      </div>
-
-      <div class="hud-buttons">
-        <button class="hud-btn" id="pauseBtn" onclick="togglePause()">⏸ PAUSE</button>
-        <button class="hud-btn" id="settingsBtn" onclick="showSettings()">⚙️ SETTINGS</button>
-      </div>
-    </div>
-
-    <!-- Touch Controls (Mobile) -->
-    <div id="touchControls" class="touch-controls">
-      <div class="d-pad">
-        <button class="d-pad-btn up" data-direction="up">▲</button>
-        <button class="d-pad-btn left" data-direction="left">◄</button>
-        <button class="d-pad-btn down" data-direction="down">▼</button>
-        <button class="d-pad-btn right" data-direction="right">►</button>
-      </div>
-      <button class="fire-btn" id="fireBtn">🔥 SCHUSS</button>
-      <button class="bomb-btn" id="bombBtn">💣 BOMBE</button>
-    </div>
-
-    <!-- Pause Overlay -->
-    <div id="pauseOverlay" class="pause-overlay">
-      <div class="pause-panel">
-        <h1>⏸ PAUSE</h1>
-        <button class="btn-primary" onclick="togglePause()">FORTSETZEN</button>
-        <button class="btn-secondary" onclick="showMenu()">ZUM MENÜ</button>
-        <button class="btn-tertiary" onclick="togglePause(); showSettings()">EINSTELLUNGEN</button>
+        <button id="pauseButton" class="btn btn-pause">
+          <span class="btn-icon">⏸️</span>
+          <span class="btn-text">PAUSE</span>
+        </button>
+        <button id="settingsButton" class="btn btn-yellow">
+          <span class="btn-icon">⚙️</span>
+          <span class="btn-text">EINSTELLUNGEN</span>
+        </button>
+        <button id="quitButton" class="btn btn-quit">
+          <span class="btn-icon">❌</span>
+          <span class="btn-text">BEENDEN</span>
+        </button>
       </div>
     </div>
   </div>
 
-  <script src="cordova.js"></script>
-  <script src="game-enhanced.js"></script>
+  <script src="game-fixed.js"></script>
 </body>
 </html>
