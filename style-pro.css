@@ -97,6 +97,39 @@ body {
   50% { opacity: 0.8; }
 }
 
+/* SCAN-LINIE EFFEKT */
+.scan-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, 
+    transparent 0%, 
+    rgba(0, 255, 0, 0.5) 25%, 
+    rgba(0, 255, 0, 1) 50%, 
+    rgba(0, 255, 0, 0.5) 75%, 
+    transparent 100%);
+  box-shadow: 0 0 10px rgba(0, 255, 0, 0.8), 0 0 20px rgba(0, 255, 0, 0.5);
+  animation: scanDown 3s linear infinite;
+  z-index: 15;
+}
+
+@keyframes scanDown {
+  0% {
+    top: 0%;
+    opacity: 0.3;
+  }
+  50% {
+    top: 50%;
+    opacity: 0.8;
+  }
+  100% {
+    top: 100%;
+    opacity: 0.3;
+  }
+}
+
 .crawl-container {
   flex: 1;
   display: flex;
