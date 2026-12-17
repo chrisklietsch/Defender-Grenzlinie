@@ -1,9 +1,27 @@
-// DEFENDER GRENZLINIE - Professionelle Version
+// DEFENDER GRENZLINIE - Professionelle Version mit BILDERN
 // Spieler: Jagdpilot der EU gegen russische Drohnen & Verbündete
 // Features: Schwierigkeitsstufen, Tag/Nacht, Nachtsicht, SoFunk-Befehle
 
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+let canvas = null;
+let ctx = null;
+
+// === BILDER LADEN ===
+const images = {
+  player: new Image(),
+  enemy: new Image(),
+  bomber: new Image(),
+  bullet: new Image(),
+  explosion: new Image(),
+  powerup: new Image()
+};
+
+// Bilder laden
+images.player.src = 'assets/images/player.png';
+images.enemy.src = 'assets/images/enemy.png';
+images.bomber.src = 'assets/images/bomber.png';
+images.bullet.src = 'assets/images/bullet.png';
+images.explosion.src = 'assets/images/explosion.png';
+images.powerup.src = 'assets/images/powerup.png';
 
 // === KONSTANTEN & EINSTELLUNGEN ===
 const DIFFICULTY = {
@@ -15,7 +33,7 @@ const DIFFICULTY = {
 
 const VISION_MODES = {
   DAY: 'TAG',
-  NIGHT: 'NACHT',
+  NACHT: 'NACHT',
   NIGHT_VISION: 'NACHTSICHT'
 };
 
@@ -37,8 +55,8 @@ let gameState = {
 
 // === SPIELER (Jagdpilot) ===
 const player = {
-  x: canvas.width / 2,
-  y: canvas.height - 60,
+  x: 400,
+  y: 540,
   width: 40,
   height: 50,
   speed: 6,
@@ -50,6 +68,18 @@ const player = {
 
 // === INITIALISIERUNG ===
 function initGame() {
+  // Canvas und Context initialisieren
+  canvas = document.getElementById('gameCanvas');
+  if (!canvas) {
+    console.error('Canvas nicht gefunden!');
+    return;
+  }
+  ctx = canvas.getContext('2d');
+  
+  // Player Position aktualisieren
+  player.x = canvas.width / 2;
+  player.y = canvas.height - 60;
+  
   // Intro-Screen
   showIntroScreen();
 }
@@ -161,26 +191,35 @@ function drawCloud(x, y, width) {
 
 function drawPlayer() {
   ctx.save();
-  ctx.translate(player.x, player.y);
 
-  // Cockpit-Effekt
-  if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
-    ctx.fillStyle = '#00ff00';
-  } else if (gameState.visionMode === VISION_MODES.NIGHT) {
-    ctx.fillStyle = '#ff6b6b';
+  // Bild zeichnen wenn vorhanden, sonst Fallback
+  if (images.player.complete && images.player.naturalHeight !== 0) {
+    ctx.translate(player.x, player.y);
+    ctx.drawImage(images.player, -20, -25, 40, 50);
+    ctx.restore();
   } else {
-    ctx.fillStyle = '#ff4444';
+    // Fallback: Shapes
+    ctx.translate(player.x, player.y);
+
+    // Cockpit-Effekt
+    if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
+      ctx.fillStyle = '#00ff00';
+    } else if (gameState.visionMode === VISION_MODES.NIGHT) {
+      ctx.fillStyle = '#ff6b6b';
+    } else {
+      ctx.fillStyle = '#ff4444';
+    }
+
+    // Flugzeugrumpf
+    ctx.fillRect(-15, -20, 30, 40);
+    // Flügel
+    ctx.fillRect(-25, -5, 50, 10);
+    // Cockpit
+    ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : '#ffff00';
+    ctx.fillRect(-5, -15, 10, 15);
+
+    ctx.restore();
   }
-
-  // Flugzeugrumpf
-  ctx.fillRect(-15, -20, 30, 40);
-  // Flügel
-  ctx.fillRect(-25, -5, 50, 10);
-  // Cockpit
-  ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : '#ffff00';
-  ctx.fillRect(-5, -15, 10, 15);
-
-  ctx.restore();
 
   // Health-Anzeige
   drawHealthBar(player.x - 20, player.y - 35, 40, 5, player.health / player.maxHealth);
@@ -197,31 +236,46 @@ function drawHealthBar(x, y, width, height, percent) {
 
 function drawDrohne(drone) {
   ctx.save();
-  ctx.translate(drone.x, drone.y);
 
-  // Drohnen-Effekt basierend auf Modus
-  if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
-    ctx.fillStyle = '#00ff00';
-    ctx.shadowColor = '#00ff00';
-    ctx.shadowBlur = 10;
-  } else if (gameState.visionMode === VISION_MODES.NIGHT) {
-    ctx.fillStyle = '#ff4444';
+  // Bild zeichnen wenn vorhanden
+  const img = drone.allied ? images.bomber : images.enemy;
+  
+  if (img.complete && img.naturalHeight !== 0) {
+    ctx.translate(drone.x, drone.y);
+    // Feindliche Drohnen spiegeln
+    if (!drone.allied) {
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(img, -20, -15, 40, 30);
+    ctx.restore();
   } else {
-    ctx.fillStyle = drone.allied ? '#4444ff' : '#ff4444';
+    // Fallback: Shapes
+    ctx.translate(drone.x, drone.y);
+
+    // Drohnen-Effekt basierend auf Modus
+    if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
+      ctx.fillStyle = '#00ff00';
+      ctx.shadowColor = '#00ff00';
+      ctx.shadowBlur = 10;
+    } else if (gameState.visionMode === VISION_MODES.NIGHT) {
+      ctx.fillStyle = '#ff4444';
+    } else {
+      ctx.fillStyle = drone.allied ? '#4444ff' : '#ff4444';
+    }
+
+    // Drohne zeichnen
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Propeller
+    ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : 
+                   drone.allied ? '#4444ff' : '#ff4444';
+    ctx.fillRect(-18, -5, 10, 10);
+    ctx.fillRect(8, -5, 10, 10);
+
+    ctx.restore();
   }
-
-  // Drohne zeichnen
-  ctx.beginPath();
-  ctx.arc(0, 0, 15, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Propeller
-  ctx.fillStyle = gameState.visionMode === VISION_MODES.NIGHT_VISION ? '#00ff00' : 
-                 drone.allied ? '#4444ff' : '#ff4444';
-  ctx.fillRect(-18, -5, 10, 10);
-  ctx.fillRect(8, -5, 10, 10);
-
-  ctx.restore();
 
   // Health-Anzeige
   drawHealthBar(drone.x - 15, drone.y - 25, 30, 3, drone.health / drone.maxHealth);
@@ -229,14 +283,18 @@ function drawDrohne(drone) {
 
 function drawProjectiles() {
   gameState.projectiles.forEach(proj => {
-    if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
-      ctx.fillStyle = '#00ff00';
-      ctx.shadowColor = '#00ff00';
-      ctx.shadowBlur = 5;
+    if (images.bullet.complete && images.bullet.naturalHeight !== 0) {
+      ctx.drawImage(images.bullet, proj.x - 2, proj.y - 5, 4, 10);
     } else {
-      ctx.fillStyle = '#ffff00';
+      if (gameState.visionMode === VISION_MODES.NIGHT_VISION) {
+        ctx.fillStyle = '#00ff00';
+        ctx.shadowColor = '#00ff00';
+        ctx.shadowBlur = 5;
+      } else {
+        ctx.fillStyle = '#ffff00';
+      }
+      ctx.fillRect(proj.x - 2, proj.y - 5, 4, 10);
     }
-    ctx.fillRect(proj.x - 2, proj.y - 5, 4, 10);
   });
   ctx.shadowBlur = 0;
 }

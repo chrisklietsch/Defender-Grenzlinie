@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Gegner Rendering Test</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #000;
+      font-family: 'Courier New', monospace;
+      color: #0f0;
+    }
+    #testContainer {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      color: #0f0;
+      text-shadow: 0 0 10px #0f0;
+    }
+    #gameCanvas {
+      border: 3px solid #0f0;
+      display: block;
+      background: #111;
+      margin: 20px auto;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+    }
+    .info {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+      padding: 15px;
+      background: #111;
+      border: 1px solid #0f0;
+      border-radius: 5px;
+    }
+    .info-item {
+      padding: 10px;
+      border-left: 2px solid #0f0;
+    }
+    .info-label {
+      color: #ffff00;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    .info-value {
+      color: #0f0;
+      font-size: 18px;
+      margin-top: 5px;
+    }
+    .controls {
+      text-align: center;
+      margin-top: 20px;
+    }
+    button {
+      background: #0f0;
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      border-radius: 3px;
+    }
+    button:hover {
+      background: #0f0;
+      opacity: 0.8;
+    }
+    .log {
+      background: #111;
+      border: 1px solid #0f0;
+      padding: 10px;
+      margin-top: 20px;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+    .log-line {
+      color: #0f0;
+      margin: 2px 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="testContainer">
+    <h1>🎮 DEFENDER 2027 WW3 - Gegner Rendering Test</h1>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    
+    <div class="info">
+      <div class="info-item">
+        <div class="info-label">👾 GEGNER AKTIV</div>
+        <div class="info-value" id="enemyCount">0</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">⏱️ SPIELZEIT</div>
+        <div class="info-value" id="gameTime">0s</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">💥 ZERSTÖRT</div>
+        <div class="info-value" id="destroyed">0</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button onclick="toggleGame()">▶️ STARTEN / ⏸️ PAUSE</button>
+      <button onclick="resetGame()">🔄 RESET</button>
+    </div>
+
+    <div class="log">
+      <div class="log-line"><strong>🔍 Event Log:</strong></div>
+      <div id="logContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let gameState = {
+      isRunning: false,
+      isPaused: false,
+      gameTime: 0,
+      enemies: [],
+      difficulty: { name: 'DEMO', speed: 1.5, spawnRate: 500 }
+    };
+
+    let spawnTimer = 0;
+    let frameCount = 0;
+    let destroyedCount = 0;
+    let gameLog = [];
+
+    const player = {
+      x: canvas.width / 2,
+      y: canvas.height - 60,
+      width: 40,
+      height: 40
+    };
+
+    function addLog(msg) {
+      gameLog.unshift(msg);
+      if (gameLog.length > 10) gameLog.pop();
+      const logEl = document.getElementById('logContent');
+      logEl.innerHTML = gameLog.map(l => `<div class="log-line">${l}</div>`).join('');
+    }
+
+    function spawnEnemy() {
+      const type = Math.random() > 0.8 ? 'bomber' : 'drone';
+      const enemy = {
+        x: Math.random() * (canvas.width - 100) + 50,
+        y: -100,
+        width: type === 'bomber' ? 100 : 60,
+        height: type === 'bomber' ? 70 : 50,
+        speed: type === 'bomber' ? gameState.difficulty.speed * 0.7 : gameState.difficulty.speed,
+        type: type,
+        health: type === 'bomber' ? 2 : 1
+      };
+      
+      gameState.enemies.push(enemy);
+      addLog(`✅ ${type.toUpperCase()} spawnt! (${enemy.width}x${enemy.height}px)`);
+    }
+
+    function updateEnemies() {
+      gameState.enemies = gameState.enemies.filter(enemy => {
+        enemy.y += enemy.speed;
+        return enemy.y < canvas.height + 100;
+      });
+    }
+
+    function drawEnemy(enemy) {
+      ctx.save();
+      ctx.translate(enemy.x, enemy.y);
+      
+      const scale = Math.min(enemy.width / 60, enemy.height / 50);
+      
+      if (enemy.type === 'bomber') {
+        ctx.fillStyle = '#ff4400';
+        ctx.fillRect(-15 * scale, -10 * scale, 30 * scale, 20 * scale);
+        ctx.fillStyle = '#ff6600';
+        ctx.fillRect(-25 * scale, -3 * scale, 50 * scale, 6 * scale);
+        ctx.fillStyle = '#ffff00';
+        ctx.fillRect(-3 * scale, -8 * scale, 6 * scale, 5 * scale);
+        ctx.fillStyle = '#ff0000';
+        ctx.fillRect(-20 * scale, -5 * scale, 5 * scale, 3 * scale);
+        ctx.fillRect(15 * scale, -5 * scale, 5 * scale, 3 * scale);
+      } else {
+        ctx.fillStyle = '#ff0000';
+        ctx.beginPath();
+        ctx.moveTo(0, -8 * scale);
+        ctx.lineTo(-8 * scale, 5 * scale);
+        ctx.lineTo(-3 * scale, 8 * scale);
+        ctx.lineTo(3 * scale, 8 * scale);
+        ctx.lineTo(8 * scale, 5 * scale);
+        ctx.closePath();
+        ctx.fill();
+        
+        ctx.strokeStyle = '#ff6666';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6 * scale, -5 * scale);
+        ctx.lineTo(6 * scale, -5 * scale);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-6 * scale, 3 * scale);
+        ctx.lineTo(6 * scale, 3 * scale);
+        ctx.stroke();
+        
+        ctx.fillStyle = '#ffff00';
+        ctx.beginPath();
+        ctx.arc(-3 * scale, -3 * scale, 1.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(3 * scale, -3 * scale, 1.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      
+      ctx.restore();
+    }
+
+    function render() {
+      // Hintergrund
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Gitternetz
+      ctx.strokeStyle = 'rgba(0, 255, 0, 0.1)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < canvas.width; i += 50) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, canvas.height);
+        ctx.stroke();
+      }
+
+      // Spieler (Batterie)
+      ctx.fillStyle = '#00ff00';
+      ctx.fillRect(player.x - player.width/2, player.y - player.height/2, player.width, player.height);
+      
+      ctx.fillStyle = '#0f0';
+      ctx.font = 'bold 12px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('BATTERIE', player.x, player.y + player.height + 15);
+
+      // Gegner
+      gameState.enemies.forEach(drawEnemy);
+
+      // HUD
+      ctx.fillStyle = '#0f0';
+      ctx.font = 'bold 16px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Gegner: ${gameState.enemies.length}`, 10, 25);
+      ctx.fillText(`Zeit: ${(gameState.gameTime / 1000).toFixed(1)}s`, 10, 50);
+    }
+
+    function gameLoop() {
+      if (!gameState.isRunning) return;
+
+      frameCount++;
+      gameState.gameTime = frameCount * 16.67; // ms
+
+      if (!gameState.isPaused) {
+        updateEnemies();
+
+        spawnTimer--;
+        if (spawnTimer <= 0) {
+          spawnEnemy();
+          spawnTimer = gameState.difficulty.spawnRate / 16.67;
+        }
+      }
+
+      render();
+
+      // Update Info
+      document.getElementById('enemyCount').innerText = gameState.enemies.length;
+      document.getElementById('gameTime').innerText = (gameState.gameTime / 1000).toFixed(1) + 's';
+      document.getElementById('destroyed').innerText = destroyedCount;
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function toggleGame() {
+      if (!gameState.isRunning) {
+        gameState.isRunning = true;
+        spawnTimer = 0;
+        addLog('🎮 Spiel gestartet!');
+        gameLoop();
+      } else {
+        gameState.isPaused = !gameState.isPaused;
+        addLog(gameState.isPaused ? '⏸️ PAUSE' : '▶️ FORTSETZEN');
+      }
+    }
+
+    function resetGame() {
+      gameState.isRunning = false;
+      gameState.isPaused = false;
+      gameState.gameTime = 0;
+      gameState.enemies = [];
+      frameCount = 0;
+      spawnTimer = 0;
+      addLog('🔄 Reset!');
+      
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#0f0';
+      ctx.font = '20px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Klicke STARTEN um zu beginnen', canvas.width / 2, canvas.height / 2);
+    }
+
+    // Initial render
+    resetGame();
+  </script>
+</body>
+</html>

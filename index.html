@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🎮 DEFENDER: GRENZLINIE - Pro Edition</title>
+  <title>🎮 DEFENDER 2027 WW3 - Pro Edition</title>
   <link rel="stylesheet" href="style-pro.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
       <div class="crawl-container">
         <div class="crawl-perspective">
           <div class="crawl">
-            <div class="crawl-title">DEFENDER: GRENZLINIE</div>
+            <div class="crawl-title">DEFENDER 2027 WW3</div>
             <div class="crawl-text">
               <p>Das Jahr 2026. Die Europäische Union steht unter Feuer.</p>
               <p style="margin-top: 40px;">Du bist Pilot einer hochmodernen Verteidigungsdrohne, stationiert an der Ostgrenze Europas.</p>
@@ -161,6 +161,39 @@
               <input type="checkbox" id="sofunkToggle" checked>
               📡 SOFUNK Ankündigungen
             </label>
+            <div style="margin-top: 15px;">
+              <label>🔊 Lautstärke:
+                <input type="range" id="volumeSlider" min="0" max="100" value="70" style="width: 150px;">
+                <span id="volumeValue">70%</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- MUSIC GENRE SECTION -->
+        <div class="settings-section">
+          <h2>🎵 MUSIK-GENRE</h2>
+          <div class="music-controls">
+            <label>
+              <input type="radio" name="musicGenre" value="synthwave" checked>
+              🌆 Synthwave (Neon Vibes)
+            </label>
+            <label>
+              <input type="radio" name="musicGenre" value="electronic">
+              ⚡ Electronic (High Energy)
+            </label>
+            <label>
+              <input type="radio" name="musicGenre" value="darksynth">
+              🌑 Dark Synth (Cinematic)
+            </label>
+            <label>
+              <input type="radio" name="musicGenre" value="ambient">
+              🌌 Ambient (Chill)
+            </label>
+            <label>
+              <input type="radio" name="musicGenre" value="industrial">
+              🤖 Industrial (Aggressive)
+            </label>
           </div>
         </div>
 
@@ -194,6 +227,21 @@
             <p style="margin-top: 10px; font-size: 12px; color: #aaa;">
               Zeigt/verbirgt die Schießen-, Bombe-, Pause- und andere Buttons auf Mobilgeräten
             </p>
+            <label style="margin-top: 15px; display: block;">
+              👆 Button-Position:
+              <select id="mobileControlsPosition" style="margin-left: 10px; padding: 5px; background: #000; color: #0f0; border: 1px solid #0f0;">
+                <option value="right">Rechts (Rechtshänder)</option>
+                <option value="left">Links (Linkshänder)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- HIGHSCORES SECTION -->
+        <div class="settings-section">
+          <h2>🏆 TOP SCORES 🏆</h2>
+          <div id="highscoresList" style="color: #fff; font-size: 14px;">
+            <p style="text-align: center; color: #aaa;">Keine Highscores noch...</p>
           </div>
         </div>
       </div>
@@ -388,33 +436,53 @@
     <!-- HEADER -->
     <header class="game-header" id="gameHeader" style="display: none;">
       <div class="header-content">
-        <h1>⚔️ DEFENDER: GRENZLINIE ⚔️</h1>
+        <h1>⚔️ DEFENDER 2027 WW3 ⚔️</h1>
         <p class="tagline">EU-Grenzverteidigung in Echtzeit</p>
       </div>
     </header>
 
     <!-- GAME AREA -->
     <div id="gameContainer" class="game-container" style="display: none;">
-      <div class="radar-display" id="radarDisplay">
-        <div class="radar-circle"></div>
-        <div class="radar-ping"></div>
-      </div>
       <canvas id="gameCanvas" width="800" height="600"></canvas>
-      
-      <!-- STATUS PANEL -->
-      <div class="status-panel">
-        <div class="status-item">
-          <span class="status-label">💥 SCORE</span>
-          <span id="scoreDisplay" class="status-value">0</span>
+    </div>
+
+    <!-- TOUCH CONTROLS für Mobilgeräte - OUTSIDE gameContainer -->
+    <div class="touch-controls" id="touchControls" style="display: none;">
+      <div class="touch-controls-wrapper">
+        <!-- UP/DOWN BUTTONS - LEFT SIDE -->
+        <div class="move-buttons">
+          <button class="touch-btn up-btn" id="upBtn">▲</button>
+          <button class="touch-btn down-btn" id="downBtn">▼</button>
         </div>
-        <div class="status-item">
-          <span class="status-label">❤️ LEBEN</span>
-          <span id="livesDisplay" class="status-value">3</span>
+        
+        <!-- FIRE BUTTON - CENTER -->
+        <button class="touch-btn fire-btn" id="fireBtn">🔫</button>
+        
+        <!-- ACTION BUTTONS - RIGHT SIDE -->
+        <div class="action-buttons">
+          <button class="touch-btn bomb-btn" id="bombBtn">💣</button>
+          <button class="touch-btn pause-btn" id="pauseBtn">⏸️</button>
         </div>
-        <div class="status-item">
-          <span class="status-label">⏱️ STATUS</span>
-          <span id="statusDisplay" class="status-value">☀️ TAG</span>
-        </div>
+      </div>
+    </div>
+
+    <!-- STATUS PANEL / HUD - PERMANENT OUTSIDE -->
+    <div class="status-panel" id="hud" style="display: none;">
+      <div class="status-item">
+        <span class="status-label">💥 SCORE</span>
+        <span id="scoreDisplay" class="status-value">0</span>
+      </div>
+      <div class="status-item">
+        <span class="status-label">❤️ LEBEN</span>
+        <span id="livesDisplay" class="status-value">3</span>
+      </div>
+      <div class="status-item">
+        <span class="status-label">⏱️ LEVEL</span>
+        <span id="levelDisplay" class="status-value">1</span>
+      </div>
+      <div class="status-item">
+        <span class="status-label">💣 BOMBEN</span>
+        <span id="bombsDisplay" class="status-value">1</span>
       </div>
     </div>
 
@@ -475,6 +543,6 @@
     </div>
   </div>
 
-  <script src="game-fixed.js"></script>
+  <script src="game-enhanced.js"></script>
 </body>
 </html>
