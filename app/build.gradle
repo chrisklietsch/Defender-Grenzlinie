@@ -44,9 +44,6 @@ android {
 }
 
 dependencies {
-    compileOnly files("${System.getenv('ANDROID_HOME')}/platforms/android-34/android.jar")
+    // Android SDK wird automatisch durch compileSdk geladen
+    // Keine zusätzlichen Dependencies nötig - reines Java/Android Framework Game
 }
-
-
-
-
