@@ -39,16 +39,28 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  background: 
-    repeating-linear-gradient(45deg, transparent, transparent 50px, rgba(0, 255, 0, 0.03) 50px, rgba(0, 255, 0, 0.03) 100px),
-    repeating-linear-gradient(-45deg, transparent, transparent 50px, rgba(0, 100, 0, 0.03) 50px, rgba(0, 100, 0, 0.03) 100px),
-    linear-gradient(135deg, #000 0%, #001a00 50%, #000 100%);
+  background-image: url('assets/images/background.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
   z-index: 1000;
   overflow: hidden;
+}
+
+.intro-screen::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .stars-bg {
@@ -267,15 +279,32 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(to bottom, #0a0a0a, #1a1a2e);
+  background-image: url('assets/images/background.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
   z-index: 1000;
   overflow-y: auto;
   padding: 40px 20px;
 }
 
+.settings-screen::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  z-index: 1001;
+}
+
 .settings-header {
   text-align: center;
   margin-bottom: 40px;
+  position: relative;
+  z-index: 1002;
 }
 
 .settings-header h1 {
@@ -300,6 +329,8 @@ body {
 .settings-container {
   max-width: 1200px;
   margin: 0 auto 40px;
+  position: relative;
+  z-index: 1002;
 }
 
 .settings-section {
@@ -468,6 +499,8 @@ body {
   flex-wrap: wrap;
   max-width: 600px;
   margin: 0 auto;
+  position: relative;
+  z-index: 1002;
 }
 
 #confirmSettingsButton, #backFromSettingsButton {
@@ -763,22 +796,10 @@ body {
   width: 100%;
   max-width: 800px;
   margin: 0 auto 30px;
-  background: 
-    repeating-linear-gradient(
-      45deg,
-      rgba(0, 255, 0, 0.02),
-      rgba(0, 255, 0, 0.02) 10px,
-      transparent 10px,
-      transparent 20px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(0, 100, 0, 0.03),
-      rgba(0, 100, 0, 0.03) 10px,
-      transparent 10px,
-      transparent 20px
-    ),
-    linear-gradient(135deg, #000a00 0%, #001a00 50%, #000500 100%);
+  background-image: url('assets/images/background.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   border: 4px solid #0f0;
   box-shadow: 
     0 0 40px rgba(0, 255, 0, 0.7),
