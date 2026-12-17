@@ -57,6 +57,7 @@ function initDOM() {
 }
 
 const DIFFICULTY_LEVELS = {
+  demo: { name: 'DEMO/TRAINING', speed: 1.5, spawnRate: 1500, lives: 999, bombs: 10, isDemo: true },
   easy: { name: 'LEICHT', speed: 2, spawnRate: 1000, lives: 5, bombs: 5 },
   normal: { name: 'NORMAL', speed: 3.5, spawnRate: 700, lives: 3, bombs: 3 },
   hard: { name: 'SCHWER', speed: 5, spawnRate: 500, lives: 2, bombs: 2 },
@@ -117,6 +118,41 @@ function hideAllScreens() {
   });
 }
 
+function updateBriefingMessage() {
+  const briefingContent = document.querySelector('.briefing-content');
+  if (!briefingContent) return;
+  
+  let missionText = '';
+  if (gameState.difficulty.isDemo) {
+    missionText = `
+      <div class="briefing-section" style="background: rgba(255, 215, 0, 0.1); border-left: 4px solid #FFD700; padding: 15px;">
+        <h2>🎓 TRAININGSMODUS</h2>
+        <p><strong>Du bist im DEMO/TRAINING-Modus!</strong></p>
+        <p>✅ Unbegrenzt Leben - keine Game Over</p>
+        <p>✅ Unbegrenzt Bomben - übe frei</p>
+        <p>✅ Langsame Feinde - lerne die Steuerung</p>
+        <p>✅ Weniger Feinde - Zeit zum Trainieren</p>
+        <p style="margin-top: 10px; color: #FFD700;"><em>Perfekt um das Spiel kennenzulernen. Wenn du bereit bist, wähle eine andere Schwierigkeit!</em></p>
+      </div>
+    `;
+  } else {
+    missionText = `
+      <div class="briefing-section">
+        <h2>🎯 MISSIONSÜBERSICHT</h2>
+        <p>Du pilotierst einen autonomen Verteidigungsfighter an der EU-Außengrenze.</p>
+        <p>Deine Aufgabe: Zerstöre alle feindlichen Drohnen und Bomber, bevor sie die Grenzlinie durchbrechen.</p>
+        <p>Halte die Grenzlinie so lange wie möglich!</p>
+      </div>
+    `;
+  }
+  
+  // Ersetze die Mission-Übersicht
+  const missionSection = briefingContent.querySelector('.briefing-section');
+  if (missionSection) {
+    missionSection.outerHTML = missionText;
+  }
+}
+
 function showScreen(screenName) {
   hideAllScreens();
   gameState.currentScreen = screenName;
@@ -131,6 +167,11 @@ function showScreen(screenName) {
   } else {
     if (screens.gameHeader) screens.gameHeader.style.display = 'none';
     if (screens.gameControls) screens.gameControls.style.display = 'none';
+  }
+  
+  // Update briefing für Demo-Modus
+  if (screenName === 'briefing') {
+    updateBriefingMessage();
   }
 }
 
@@ -412,7 +453,13 @@ function updateEnemies() {
     if (checkCollision(enemy, player)) {
       gameState.lives--;
       gameState.enemies.splice(idx, 1);
-      if (gameState.lives <= 0) gameOver();
+      
+      // Im Demo-Modus: Lives zurücksetzen, nicht spielen beenden
+      if (gameState.difficulty.isDemo && gameState.lives <= 0) {
+        gameState.lives = 999; // Zurücksetzen
+      } else if (gameState.lives <= 0) {
+        gameOver();
+      }
     }
   });
 }
@@ -798,9 +845,13 @@ function toggleFullscreen() {
 }
 
 function useBomb() {
-  gameState.bombs--;
   gameState.enemies = [];
   gameState.score += 500;
+  
+  // Im Demo-Modus: Bomben verbrauchen sich nicht
+  if (!gameState.difficulty.isDemo) {
+    gameState.bombs--;
+  }
 }
 
 window.addEventListener('load', () => {
