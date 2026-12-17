@@ -1,7 +1,27 @@
-// DEFENDER GRENZLINIE - Professionelle Version
+// DEFENDER GRENZLINIE - Professionelle Version mit Grafiken
 // Alle DOM-Elemente werden erst geladen, wenn Window ready ist
 
 let canvas, ctx, screens, buttons, statusDisplay, input;
+let backgroundImage, bomberImage, droneImage, playerImage;
+let mobileUIVisible = true;
+let gameImages = {};
+
+// Laden aller Grafiken
+function loadImages() {
+  const imagesToLoad = [
+    { name: 'background', path: 'assets/images/background.png' },
+    { name: 'bomber', path: 'assets/images/bomber.png' },
+    { name: 'drone', path: 'assets/images/enemy.png' },
+    { name: 'player', path: 'assets/images/player.png' }
+  ];
+
+  imagesToLoad.forEach(img => {
+    const imgObj = new Image();
+    imgObj.onload = () => { gameImages[img.name] = imgObj; };
+    imgObj.onerror = () => { console.log(`⚠️ ${img.name} nicht gefunden, verwende Canvas-Rendering`); };
+    imgObj.src = img.path;
+  });
+}
 
 function initDOM() {
   canvas = document.getElementById('gameCanvas');
@@ -241,6 +261,12 @@ function startGame() {
   player.x = canvas.width / 2;
   player.y = canvas.height - 60;
   showScreen('gameContainer');
+  
+  // Zeige Mobile Controls wenn nötig
+  if (input.isMobile && window.showMobileControls) {
+    window.showMobileControls();
+  }
+  
   updateUI();
   gameLoop();
 }
@@ -264,6 +290,12 @@ function quitGame() {
   gameState.enemies = [];
   gameState.projectiles = [];
   showScreen('intro');
+  
+  // Verstecke Mobile Controls
+  if (window.hideMobileControls) {
+    window.hideMobileControls();
+  }
+  
   if (buttons.pause) buttons.pause.textContent = '⏸️ PAUSE';
 }
 
@@ -301,15 +333,25 @@ function gameLoop() {
 }
 
 function spawnEnemy() {
-  gameState.enemies.push({
-    x: Math.random() > 0.5 ? -20 : canvas.width + 20,
-    y: Math.random() * (canvas.height - 100) + 50,
-    width: 30,
-    height: 30,
-    speed: gameState.difficulty.speed,
-    health: 1,
-    isAlly: Math.random() > 0.6
-  });
+  // Bestimme zufällig ob Drohne oder Bomber
+  // Bei höherer Schwierigkeit: mehr Bomber
+  const spawnBoomer = Math.random() < (gameState.difficulty === DIFFICULTY_LEVELS.extreme ? 0.4 : 
+                                        gameState.difficulty === DIFFICULTY_LEVELS.hard ? 0.3 : 0.2);
+  
+  const enemy = {
+    x: Math.random() > 0.5 ? -40 : canvas.width + 40,
+    y: Math.random() * (canvas.height - 150) + 50,
+    width: spawnBoomer ? 50 : 30,
+    height: spawnBoomer ? 35 : 25,
+    speed: spawnBoomer ? gameState.difficulty.speed * 0.7 : gameState.difficulty.speed,
+    health: spawnBoomer ? 2 : 1,
+    isAlly: Math.random() > 0.6,
+    type: spawnBoomer ? 'bomber' : 'drone',
+    shootRate: spawnBoomer ? 2000 : 1500,
+    lastShoot: Date.now()
+  };
+  
+  gameState.enemies.push(enemy);
 }
 
 function updatePlayerMovement() {
@@ -414,8 +456,28 @@ function renderGame() {
 }
 
 function drawBackground() {
+  // Hintergrundbild zeichnen (gekachelt)
+  if (gameImages.background) {
+    const img = gameImages.background;
+    for (let x = 0; x < canvas.width; x += img.width) {
+      for (let y = 0; y < canvas.height; y += img.height) {
+        ctx.drawImage(img, x, y);
+      }
+    }
+  } else {
+    // Fallback: Gradient
+    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, '#1a1a3e');
+    gradient.addColorStop(0.5, '#0f0f2e');
+    gradient.addColorStop(1, '#000814');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  // Gitter (optional)
   if (gameState.gridEnabled) {
-    ctx.strokeStyle = '#00ff0022';
+    ctx.strokeStyle = '#00ff0011';
+    ctx.lineWidth = 1;
     for (let i = 0; i <= canvas.width; i += 50) {
       ctx.beginPath();
       ctx.moveTo(i, 0);
@@ -434,24 +496,34 @@ function drawBackground() {
 function drawPlayer() {
   ctx.save();
   ctx.translate(player.x, player.y);
-  ctx.fillStyle = '#ff4444';
   
-  ctx.beginPath();
-  ctx.moveTo(0, -20);
-  ctx.lineTo(-12, 15);
-  ctx.lineTo(-5, 10);
-  ctx.lineTo(5, 10);
-  ctx.lineTo(12, 15);
-  ctx.closePath();
-  ctx.fill();
-  
-  ctx.fillStyle = '#ff6666';
-  ctx.fillRect(-18, -5, 36, 8);
-  
-  ctx.fillStyle = '#ffff00';
-  ctx.beginPath();
-  ctx.arc(0, -18, 3, 0, Math.PI * 2);
-  ctx.fill();
+  // Wenn Spieler-Bild geladen, verwende das
+  if (gameImages.player) {
+    ctx.drawImage(gameImages.player, -20, -25, 40, 50);
+  } else {
+    // Canvas-Fallback: Drohnen-Form
+    ctx.fillStyle = '#ff4444';
+    
+    // Hauptkörper
+    ctx.beginPath();
+    ctx.moveTo(0, -20);
+    ctx.lineTo(-12, 15);
+    ctx.lineTo(-5, 10);
+    ctx.lineTo(5, 10);
+    ctx.lineTo(12, 15);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Flügel
+    ctx.fillStyle = '#ff6666';
+    ctx.fillRect(-18, -5, 36, 8);
+    
+    // Cockpit
+    ctx.fillStyle = '#ffff00';
+    ctx.beginPath();
+    ctx.arc(0, -18, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
   
   ctx.restore();
 }
@@ -459,14 +531,84 @@ function drawPlayer() {
 function drawEnemy(enemy) {
   ctx.save();
   ctx.translate(enemy.x, enemy.y);
-  ctx.fillStyle = enemy.isAlly ? '#4444ff' : '#ff0000';
   
-  ctx.beginPath();
-  ctx.arc(0, 0, 10, 0, Math.PI * 2);
-  ctx.fill();
+  // Bestimme ob Drohne oder Bomber basierend auf Schwierigkeit/Größe
+  const isBoomer = enemy.type === 'bomber' || enemy.width > 25;
   
-  ctx.fillRect(-12, -4, 8, 8);
-  ctx.fillRect(4, -4, 8, 8);
+  // Wenn Bilder geladen, verwende diese
+  if (isBoomer && gameImages.bomber) {
+    ctx.drawImage(gameImages.bomber, -enemy.width/2, -enemy.height/2, enemy.width, enemy.height);
+  } else if (!isBoomer && gameImages.drone) {
+    ctx.drawImage(gameImages.drone, -enemy.width/2, -enemy.height/2, enemy.width, enemy.height);
+  } else {
+    // Canvas-Fallback
+    if (isBoomer) {
+      // BOMBER - größer, blockiger
+      ctx.fillStyle = '#ff4400';
+      
+      // Rumpf
+      ctx.fillRect(-15, -10, 30, 20);
+      
+      // Flügel
+      ctx.fillStyle = '#ff6600';
+      ctx.fillRect(-25, -3, 50, 6);
+      
+      // Cockpit
+      ctx.fillStyle = '#ffff00';
+      ctx.fillRect(-3, -8, 6, 5);
+      
+      // Waffen
+      ctx.fillStyle = '#ff0000';
+      ctx.fillRect(-20, -5, 5, 3);
+      ctx.fillRect(15, -5, 5, 3);
+    } else {
+      // DROHNE - kleinere, schnellere Form
+      ctx.fillStyle = '#ff0000';
+      
+      // Körper
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(-8, 5);
+      ctx.lineTo(-3, 8);
+      ctx.lineTo(3, 8);
+      ctx.lineTo(8, 5);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Rotoren/Propeller
+      ctx.strokeStyle = '#ff6666';
+      ctx.lineWidth = 2;
+      
+      // Oben
+      ctx.beginPath();
+      ctx.moveTo(-6, -5);
+      ctx.lineTo(6, -5);
+      ctx.stroke();
+      
+      // Unten
+      ctx.beginPath();
+      ctx.moveTo(-6, 3);
+      ctx.lineTo(6, 3);
+      ctx.stroke();
+      
+      // Augen/Sensoren
+      ctx.fillStyle = '#ffff00';
+      ctx.beginPath();
+      ctx.arc(-3, -3, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(3, -3, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  
+  // Health-Anzeige für Feinde mit mehr als 1 HP
+  if (enemy.health && enemy.health > 1) {
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(-15, -20, 30, 3);
+    ctx.fillStyle = '#00ff00';
+    ctx.fillRect(-15, -20, 30 * (enemy.health / 2), 3);
+  }
   
   ctx.restore();
 }
@@ -567,26 +709,92 @@ function gameOver() {
 }
 
 function createMobileControls() {
+  const controlsContainer = document.createElement('div');
+  controlsContainer.id = 'mobileControlsContainer';
+  controlsContainer.style.cssText = `position:fixed;bottom:0;right:0;width:auto;height:auto;z-index:999;display:none;`;
+  
   const fireButton = document.createElement('button');
   fireButton.id = 'mobileFireButton';
-  fireButton.innerHTML = '🔫';
-  fireButton.style.cssText = `position:fixed;bottom:100px;right:20px;width:60px;height:60px;border-radius:50%;background:#ff4444;border:3px solid #ff0;color:#fff;font-size:24px;cursor:pointer;z-index:999;display:none;`;
+  fireButton.innerHTML = '🔫 FIRE';
+  fireButton.style.cssText = `position:fixed;bottom:100px;right:20px;width:70px;height:70px;border-radius:50%;background:#ff4444;border:3px solid #ff0;color:#fff;font-size:20px;cursor:pointer;z-index:999;font-weight:bold;`;
   fireButton.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState.isRunning && !gameState.isPaused) playerShoot(); });
+  fireButton.style.display = 'none';
   document.body.appendChild(fireButton);
 
   const bombButton = document.createElement('button');
   bombButton.id = 'mobileBombButton';
-  bombButton.innerHTML = '💣';
-  bombButton.style.cssText = `position:fixed;bottom:180px;right:20px;width:60px;height:60px;border-radius:50%;background:#ffff00;border:3px solid #ff0;color:#000;font-size:24px;cursor:pointer;z-index:999;display:none;`;
+  bombButton.innerHTML = '💣 BOMB';
+  bombButton.style.cssText = `position:fixed;bottom:190px;right:20px;width:70px;height:70px;border-radius:50%;background:#ffff00;border:3px solid #ff0;color:#000;font-size:20px;cursor:pointer;z-index:999;font-weight:bold;`;
   bombButton.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState.isRunning && !gameState.isPaused && gameState.bombs > 0) useBomb(); });
+  bombButton.style.display = 'none';
   document.body.appendChild(bombButton);
 
   const pauseButton = document.createElement('button');
   pauseButton.id = 'mobilePauseButton';
-  pauseButton.innerHTML = '⏸️';
-  pauseButton.style.cssText = `position:fixed;bottom:20px;right:20px;width:60px;height:60px;border-radius:50%;background:#0088ff;border:3px solid #0f0;font-size:24px;cursor:pointer;z-index:999;display:none;`;
+  pauseButton.innerHTML = '⏸️ PAUSE';
+  pauseButton.style.cssText = `position:fixed;bottom:20px;right:20px;width:70px;height:70px;border-radius:50%;background:#0088ff;border:3px solid #0f0;color:#fff;font-size:20px;cursor:pointer;z-index:999;font-weight:bold;`;
   pauseButton.addEventListener('touchstart', () => { togglePause(); });
+  pauseButton.style.display = 'none';
   document.body.appendChild(pauseButton);
+
+  const fullscreenButton = document.createElement('button');
+  fullscreenButton.id = 'fullscreenButton';
+  fullscreenButton.innerHTML = '📺 FULLSCREEN';
+  fullscreenButton.style.cssText = `position:fixed;bottom:280px;right:20px;width:70px;height:70px;border-radius:50%;background:#00ff00;border:3px solid #0f0;color:#000;font-size:16px;cursor:pointer;z-index:999;font-weight:bold;`;
+  fullscreenButton.addEventListener('touchstart', (e) => { e.preventDefault(); toggleFullscreen(); });
+  fullscreenButton.style.display = 'none';
+  document.body.appendChild(fullscreenButton);
+
+  const toggleUIButton = document.createElement('button');
+  toggleUIButton.id = 'toggleUIButton';
+  toggleUIButton.innerHTML = '👁️ HIDE UI';
+  toggleUIButton.style.cssText = `position:fixed;top:20px;right:20px;width:70px;height:40px;border-radius:5px;background:#0088ff;border:2px solid #0f0;color:#fff;font-size:12px;cursor:pointer;z-index:999;font-weight:bold;`;
+  toggleUIButton.addEventListener('touchstart', (e) => { e.preventDefault(); toggleMobileUI(); });
+  toggleUIButton.style.display = 'none';
+  document.body.appendChild(toggleUIButton);
+
+  window.showMobileControls = function() {
+    document.getElementById('mobileFireButton').style.display = 'block';
+    document.getElementById('mobileBombButton').style.display = 'block';
+    document.getElementById('mobilePauseButton').style.display = 'block';
+    document.getElementById('fullscreenButton').style.display = 'block';
+    document.getElementById('toggleUIButton').style.display = 'block';
+  };
+
+  window.hideMobileControls = function() {
+    document.getElementById('mobileFireButton').style.display = 'none';
+    document.getElementById('mobileBombButton').style.display = 'none';
+    document.getElementById('mobilePauseButton').style.display = 'none';
+    document.getElementById('fullscreenButton').style.display = 'none';
+    document.getElementById('toggleUIButton').style.display = 'none';
+  };
+}
+
+function toggleMobileUI() {
+  mobileUIVisible = !mobileUIVisible;
+  const btn = document.getElementById('toggleUIButton');
+  
+  if (mobileUIVisible) {
+    document.getElementById('mobileFireButton').style.display = 'block';
+    document.getElementById('mobileBombButton').style.display = 'block';
+    document.getElementById('mobilePauseButton').style.display = 'block';
+    document.getElementById('fullscreenButton').style.display = 'block';
+    btn.innerHTML = '👁️ HIDE UI';
+  } else {
+    document.getElementById('mobileFireButton').style.display = 'none';
+    document.getElementById('mobileBombButton').style.display = 'none';
+    document.getElementById('mobilePauseButton').style.display = 'none';
+    document.getElementById('fullscreenButton').style.display = 'none';
+    btn.innerHTML = '👁️ SHOW UI';
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    canvas.requestFullscreen().catch(err => alert('Fullscreen nicht möglich: ' + err.message));
+  } else {
+    document.exitFullscreen();
+  }
 }
 
 function useBomb() {
@@ -596,6 +804,7 @@ function useBomb() {
 }
 
 window.addEventListener('load', () => {
+  loadImages();
   initDOM();
   showScreen('intro');
   setupEventListeners();
