@@ -117,7 +117,9 @@ const player = {
   fireRate: 150,
   lastShot: 0,
   health: 100,
-  maxHealth: 100
+  maxHealth: 100,
+  shieldHealth: 50,
+  shieldMaxHealth: 50
 };
 
 input = {
@@ -365,6 +367,8 @@ function startGame() {
   gameState.projectiles = [];
   player.x = canvas.width / 2;
   player.y = canvas.height - 60;
+  player.health = player.maxHealth;
+  player.shieldHealth = player.shieldMaxHealth;
   spawnTimer = 0; // Wichtig: spawnTimer zum Start auf 0 setzen damit Feinde sofort spawnen!
   showScreen('gameContainer');
   
@@ -610,7 +614,7 @@ function updateProjectiles() {
         }
       });
     } else {
-      // Gegner-Projektile (Feuer) treffen Batterie
+      // Gegner-Projektile (Feuer) treffen Batterie/Schild
       const hitRadius = 30;
       const playerCenterX = player.x + player.width / 2;
       const playerCenterY = player.y + player.height / 2;
@@ -624,7 +628,13 @@ function updateProjectiles() {
       
       if (distance < hitRadius) {
         gameState.projectiles.splice(idx, 1);
-        player.health -= 5;
+        
+        // Zuerst auf Schild treffen, dann auf Batterie
+        if (player.shieldHealth > 0) {
+          player.shieldHealth -= 5;
+        } else {
+          player.health -= 5;
+        }
         
         if (player.health <= 0) {
           gameOver();
@@ -691,32 +701,74 @@ function drawBackground() {
 }
 
 function drawPlayer() {
+  // Schutzschild-Animation
+  if (player.shieldHealth > 0) {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    
+    const shieldPercent = player.shieldHealth / player.shieldMaxHealth;
+    const shieldAlpha = 0.3 + shieldPercent * 0.4;
+    
+    // Äußerer Schild-Kreis (pulsierend)
+    const shieldRadius = 60 + Math.sin(Date.now() / 200) * 5;
+    ctx.strokeStyle = `rgba(0, 150, 255, ${shieldAlpha})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, shieldRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    
+    // Innerer Schild-Kreis
+    ctx.strokeStyle = `rgba(0, 200, 255, ${shieldAlpha * 0.7})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, shieldRadius - 8, 0, Math.PI * 2);
+    ctx.stroke();
+    
+    // Schild-Gitter (Effekt)
+    for (let i = 0; i < 8; i++) {
+      const angle = (Math.PI * 2 / 8) * i;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(angle) * shieldRadius, Math.sin(angle) * shieldRadius);
+      ctx.strokeStyle = `rgba(0, 100, 255, ${shieldAlpha * 0.5})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    
+    ctx.restore();
+  }
+  
   // Statische Flugabwehr-Batterie am unteren Rand
   ctx.save();
   ctx.translate(player.x, player.y);
   
-  // Batterie-Plattform (grauer Sockel)
-  ctx.fillStyle = '#444444';
+  // Batterie-Plattform (Anthrazit/Dunkelgrau)
+  ctx.fillStyle = '#3a3a3a';
   ctx.fillRect(-35, -8, 70, 15);
   
-  // Radar-Schüssel (rotierend)
+  // Batterie-Gehäuse (Dunkelgrau)
+  ctx.fillStyle = '#2a2a2a';
+  ctx.fillRect(-25, -15, 50, 25);
+  
+  // Radar-Schüssel (rotierend) - Silber/Weiß
   ctx.save();
   ctx.rotate((Date.now() / 50) % (Math.PI * 2));
-  ctx.strokeStyle = '#00ff00';
+  ctx.strokeStyle = '#a0a0a0';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(0, 0, 15, 0, Math.PI * 2);
   ctx.stroke();
   
-  // Radarstrahl
+  // Radarstrahl (grün)
+  ctx.strokeStyle = '#00ff00';
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.lineTo(15, 0);
   ctx.stroke();
   ctx.restore();
   
-  // Raketenhalter (zwei Raketen)
-  ctx.fillStyle = '#ff0000';
+  // Raketenhalter (zwei Raketen) - Grau statt Rot
+  ctx.fillStyle = '#5a5a5a';
   // Linke Rakete
   ctx.fillRect(-18, -20, 8, 25);
   ctx.fillStyle = '#ffff00';
@@ -728,7 +780,7 @@ function drawPlayer() {
   ctx.fill();
   
   // Rechte Rakete
-  ctx.fillStyle = '#ff0000';
+  ctx.fillStyle = '#5a5a5a';
   ctx.fillRect(10, -20, 8, 25);
   ctx.fillStyle = '#ffff00';
   ctx.beginPath();
@@ -753,6 +805,29 @@ function drawPlayer() {
   ctx.fillText('▲', 0, 0);
   
   ctx.restore();
+  
+  // Schild-Bar über der Batterie (oben)
+  const shieldBarWidth = 50;
+  const shieldBarHeight = 6;
+  const shieldPercent = player.shieldHealth / player.shieldMaxHealth;
+  
+  if (player.shieldHealth > 0) {
+    ctx.fillStyle = '#1a1a3a';
+    ctx.fillRect(player.x - shieldBarWidth / 2, player.y - 75, shieldBarWidth, shieldBarHeight);
+    
+    ctx.fillStyle = `rgba(0, 150, 255, ${0.5 + shieldPercent * 0.5})`;
+    ctx.fillRect(player.x - shieldBarWidth / 2, player.y - 75, shieldBarWidth * shieldPercent, shieldBarHeight);
+    
+    ctx.strokeStyle = '#0096ff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(player.x - shieldBarWidth / 2, player.y - 75, shieldBarWidth, shieldBarHeight);
+    
+    // Shield-Text
+    ctx.fillStyle = '#0096ff';
+    ctx.font = 'bold 8px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚡', player.x, player.y - 65);
+  }
   
   // Health-Bar über der Batterie
   const healthBarWidth = 50;
