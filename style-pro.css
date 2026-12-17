@@ -306,6 +306,36 @@ body {
 
 .crawl-text p { margin: 20px 0; }
 
+/* Download-Leiste unten rechts im Intro (Web-Version) */
+.intro-downloads {
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  display: flex;
+  gap: 10px;
+  z-index: 12;
+}
+
+.intro-downloads a {
+  padding: 6px 12px;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  color: #0f0;
+  text-decoration: none;
+  background: rgba(0, 25, 0, 0.6);
+  border: 1px solid rgba(0, 255, 0, 0.7);
+  border-radius: 6px;
+  box-shadow: 0 0 8px rgba(0, 255, 0, 0.35);
+}
+
+.intro-downloads a:hover {
+  background: rgba(0, 255, 0, 0.2);
+  box-shadow: 0 0 16px rgba(0, 255, 0, 0.8);
+}
+
+/* In der Desktop-/Android-App gibt es nichts herunterzuladen */
+.is-app .intro-downloads { display: none; }
+
 .intro-controls {
   position: absolute;
   bottom: 40px;

@@ -358,8 +358,14 @@ function initializeInput() {
   // INTRO: Click anywhere to continue to Settings
   const introScreen = document.getElementById('introScreen');
   if (introScreen) {
-    introScreen.addEventListener('click', showSettings);
-    introScreen.addEventListener('touchend', showSettings);
+    // Download-Links im Intro nicht als "Weiter" werten
+    const notOnDownload = handler => e => { if (!e.target.closest('.intro-downloads')) handler(e); };
+    introScreen.addEventListener('click', notOnDownload(showSettings));
+    introScreen.addEventListener('touchend', notOnDownload(showSettings));
+
+    // Download-Leiste nur in der Web-Version (EXE/APK laden nicht per http/https)
+    const isApp = !/^https?:$/.test(location.protocol) || location.hostname === 'appassets.androidplatform.net';
+    if (isApp) document.body.classList.add('is-app');
     
     // Also allow ENTER to continue
     document.addEventListener('keydown', e => {
